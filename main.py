@@ -117,7 +117,7 @@ def perform_initial_checks(
         samples.setdefault(sample, {})["R2"] = fq
 
     # Exclude 'Undetermined'
-    samples = {s:info for s, info in samples.items() if not s.startswith("Undetermined")}
+    samples = {s: info for s, info in samples.items() if not s.startswith("Undetermined")}
 
     # Check completeness
     incomplete = []
@@ -217,12 +217,17 @@ def main():
     # Setup logging (console + file)
     log_path = os.path.join(run_dir, f"{args.run_id}_sarek_mosaic.log")
     log_f = open(log_path, 'w')
+
     class LoggerTee:
-        def __init__(self, *streams): self.streams = streams
+        def __init__(self, *streams):
+            self.streams = streams
         def write(self, text):
-            for s in self.streams: s.write(text)
+            for s in self.streams:
+                s.write(text)
         def flush(self):
-            for s in self.streams: s.flush()
+            for s in self.streams:
+                s.flush()
+
     sys.stdout = LoggerTee(sys.__stdout__, log_f)
     sys.stderr = LoggerTee(sys.__stderr__, log_f)
 
@@ -315,7 +320,7 @@ def main():
             with open(TEMPLATE_JSON_CAPTAINACHAB) as jf:
                 data_captain = json.load(jf)
             data_captain['captainAchab.sampleID'] = f"{sample}_{sample}"
-            data_captain['captainAchab.inputVcf']  = vcf_path
+            data_captain['captainAchab.inputVcf'] = vcf_path
             data_captain['captainAchab.outDir'] = achab_outdir
             with open(json_out, 'w') as jf:
                 json.dump(data_captain, jf, indent=2)
@@ -357,8 +362,25 @@ def main():
 
         batch = []
         for sample in sorted(samples):
-            achab_json(sample)
-            achab_script(sample)
+            log_file = os.path.join(achab_dir, f"{sample}_captainAchab.log")
+            should_rerun = True
+            if os.path.isfile(log_file):
+                with open(log_file, "r") as lf:
+                    lines = lf.read().splitlines()
+                    if lines:
+                        last_line = lines[-1]
+                        if "CromWrap version : 1.0.0" in last_line and "Done" in last_line:
+                            print(f"✔ {sample}: Achab log already finished, skipping re-run.")
+                            should_rerun = False
+            if should_rerun:
+                if os.path.isfile(log_file):
+                    os.remove(log_file)
+                    print(f"Deleted existing log for {sample}.")
+                achab_json(sample)
+                achab_script(sample)
+                print(f"✔ {sample}: Achab workflow (re)launched.")
+            else:
+                print(f"→ {sample} added to batch without relaunching Achab.")
             batch.append(sample)
             if len(batch) >= 6:
                 done = wait_sample(batch)
@@ -373,7 +395,7 @@ def main():
         if args.cleanup:
             cleanup_mosaic(mosaic_dir, samples.keys())
         print(f"✔ Cleaning task completed for {run_id}")
-        #todo : classify each achab to a single sample folder, make easy the path to access achab and mv the main folder to the run directory in NEXTSEQ
+        # todo : classify each achab to a single sample folder, make easy the path to access achab and mv the main folder to the run directory in NEXTSEQ
 
     except subprocess.CalledProcessError as e:
         error_and_exit(f"\nNextflow pipeline failed (code {e.returncode})")
