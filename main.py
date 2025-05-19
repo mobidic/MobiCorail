@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 #SBATCH directives (if submitted directly)
 #SBATCH --job-name=NF-core_Sarek_prepare_mosaic
-#SBATCH --partition=test
+#SBATCH --partition=prod
 
 __author__ = 'Jean-Charles Delmas'
 __edit__ = 'No one yet'
@@ -189,14 +189,15 @@ def cleanup_mosaic(mosaic_dir, sample_names):
             sample_dir = os.path.join(vc_base, sample)
             if os.path.isdir(sample_dir):
                 for fname in os.listdir(sample_dir):
-                    keep = f"{sample}.mutect2.filtered.vcf.gz"
-                    if fname != keep:
-                        path = os.path.join(sample_dir, fname)
-                        if os.path.isdir(path):
-                            shutil.rmtree(path, ignore_errors=True)
-                        else:
-                            os.remove(path)
-                        print(f"- Removed {fname} in {sample}")
+                    # Conserve tous les fichiers terminant par .filtered.vcf ou .filtered.vcf.gz
+                    if fname.endswith('.filtered.vcf') or fname.endswith('.filtered.vcf.gz'):
+                        continue
+                    path = os.path.join(sample_dir, fname)
+                    if os.path.isdir(path):
+                        shutil.rmtree(path, ignore_errors=True)
+                    else:
+                        os.remove(path)
+                    print(f"- Removed {fname} in {sample}")
     print("=== Cleanup completed ===")
 
 # Main entry point
@@ -354,7 +355,7 @@ def main():
                         achab_script(sample)
                         continue  # Stay in batch, wait for successful completion
                     if 'CromWrap version : 1.0.0' in last and 'Done' in last:
-                        print(f"Sample finished: {sample}")
+                        print(f"Sample finished: {sample}, removing from the batch.")
                         return sample  # Only then is it removed from the batch
                 time.sleep(180)
 
