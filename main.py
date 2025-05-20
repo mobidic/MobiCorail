@@ -12,7 +12,7 @@ __status__ = 'test'
 
 """
 Script overview:
-Ce script prépare et lance une analyse Sarek NF-core (mutect2) avec post-processing CaptainAchab.
+This script prepares and launches a Sarek NF-core analysis (mutect2) with CaptainAchab post-processing.
 """
 
 import os
@@ -277,14 +277,14 @@ def move_sarek_mosaique_inside_run_dir(run_dir, mosaic_dir, max_rsync_attempts=5
                     for name in dirs:
                         remaining.append(os.path.join(root, name))
                 if remaining:
-                    print(f"⚠️ Directory {mosaic_dir} not empty, {len(remaining)} items remain. Will retry rsync and removal.")
+                    print(f"Directory {mosaic_dir} not empty, {len(remaining)} items remain. Will retry rsync and removal.")
                     time.sleep(1)
                     attempt += 1
                     continue
             print(f"Error while deleting the old directory {mosaic_dir}: {e}")
             break
     else:
-        print(f"❌ Unable to fully delete {mosaic_dir} after {max_rsync_attempts} attempts.")
+        print(f"Unable to fully delete {mosaic_dir} after {max_rsync_attempts} attempts.")
         if os.path.isdir(mosaic_dir):
             remaining = []
             for root, dirs, files in os.walk(mosaic_dir):
