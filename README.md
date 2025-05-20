@@ -69,7 +69,7 @@ python sarek_captainachab_mosaic.py <run_subdir> <run_id> [--status <status>] [-
 Example:
 
 ```bash
-python sarek_captainachab_mosaic.py 250102_NB501631_0262_AHH7J7AFX7 MOS001_250201 --cleanup
+python sarek_captainachab_mosaic.py250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --cleanup
 ```
 
 ---
@@ -78,8 +78,8 @@ python sarek_captainachab_mosaic.py 250102_NB501631_0262_AHH7J7AFX7 MOS001_25020
 
 | Argument     | Description                                                       |
 | ------------ | ----------------------------------------------------------------- |
-| `run_subdir` | Name of the run folder under `/mnt/chu-ngs/NEXTSEQ/runs`          |
-| `run_id`     | Unique identifier for this analysis (e.g., `MOS001_250201`)       |
+| `run_subdir` | Name of the run folder under `/path/to/NEXTSEQ/runs`          |
+| `run_id`     | Unique identifier for this analysis (e.g., `MOS001_250520`)       |
 | `--status`   | Value to write in the Sarek CSV status column (default: `1`)      |
 | `--cleanup`  | After successful run, remove intermediate files (keep only final) |
 
@@ -136,5 +136,7 @@ When `--cleanup` is specified, after all pipelines finish, the script:
 
 * **License**: GNU General Public License  
 * **Author**: Jean-Charles Delmas ([jean-charles.delmas@chu-montpellier.fr](mailto:jean-charles.delmas@chu-montpellier.fr))  
-* **Version**: 0.0.1  
+* **Version**: 0.0.1
+
+  
 ```
