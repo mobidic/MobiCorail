@@ -128,7 +128,7 @@ When `--cleanup` is specified, after all pipelines finish, the script:
 ## Error Handling
 
 * Fatal errors (missing files, JSON syntax errors, irrecoverable pipeline failures) call `sys.exit(1)` with a descriptive message.
-* Captained workflows are retried on transient failures; persistent errors after 3 retries abort the entire script.
+* CaptainAchab workflows are retried on transient failures; persistent errors after 3 retries abort the entire script.
 
 ---
 
