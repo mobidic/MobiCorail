@@ -6,52 +6,50 @@
 
 ## Table of Contents
 
-1. [Features](#features)
-2. [Requirements](#requirements)
-3. [Installation](#installation)
-4. [Usage](#usage)
-5. [Arguments](#arguments)
-6. [Workflow Steps](#workflow-steps)
-7. [Logging](#logging)
-8. [Batch Processing Logic](#batch-processing-logic)
-9. [Cleanup](#cleanup)
-10. [Error Handling](#error-handling)
-11. [License & Author](#license--author)
+1. [Features](#features)  
+2. [Requirements](#requirements)  
+3. [Installation](#installation)  
+4. [Usage](#usage)  
+5. [Arguments](#arguments)  
+6. [Workflow Steps](#workflow-steps)  
+7. [Logging](#logging)  
+8. [Batch Processing Logic](#batch-processing-logic)  
+9. [Cleanup](#cleanup)  
+10. [Error Handling](#error-handling)  
+11. [License & Author](#license--author)  
 
 ---
 
 ## Features
 
-* Validates input directories, templates, Conda environments, and FASTQ files
-* Generates sample CSV and JSON parameter files for Sarek pipeline
-* Launches Sarek NF-core analysis with Nextflow
-* Switches Conda environment and gunzips filtered VCFs
-* Submits CaptainAchab workflows in configurable batch sizes with log-based retry logic
-* Optional cleanup of intermediate files, keeping only recalibrated CRAMs and filtered VCFs
+* Validates input directories, templates, Conda environments, and FASTQ files  
+* Generates sample CSV and JSON parameter files for Sarek pipeline  
+* Launches Sarek NF-core analysis with Nextflow  
+* Switches Conda environment and gunzips filtered VCFs  
+* Submits CaptainAchab workflows in configurable batch sizes with log-based retry logic  
+* Optional cleanup of intermediate files, keeping only recalibrated CRAMs and filtered VCFs  
 
 ---
 
 ## Requirements
 
-* Python >= 3.9.17
-* Nextflow >= 24.10.3
-* Conda with two environments:
-
-  * `NF-core` (for Sarek)
-  * `Exome_prod` (for CaptainAchab)
-* Templates:
-
-  * CSV template for Sarek input
-  * JSON templates for Sarek and CaptainAchab parameters
-* HPC cluster with SLURM
+* Python >= 3.9.17  
+* Nextflow >= 24.10.3  
+* Conda with two environments:  
+  * `NF-core` (for Sarek)  
+  * `Exome_prod` (for CaptainAchab)  
+* Templates:  
+  * CSV template for Sarek input  
+  * JSON templates for Sarek and CaptainAchab parameters  
+* HPC cluster with SLURM  
 
 ---
 
 ## Installation
 
-1. Clone or copy the script into your analysis directory.
-2. Ensure the paths to templates, Conda, and Nextflow are correctly set within the script.
-3. Make the script executable:
+1. Clone or copy the script into your analysis directory.  
+2. Ensure the paths to templates, Conda, and Nextflow are correctly set within the script.  
+3. Make the script executable:  
 
    ```bash
    chmod +x sarek_captainachab_mosaic.py
@@ -63,14 +61,14 @@
 
 Submit directly:
 
-```python
+```bash
 # Local invocation
 python sarek_captainachab_mosaic.py <run_subdir> <run_id> [--status <status>] [--cleanup]
 ```
 
 Example:
 
-```python
+```bash
 python sarek_captainachab_mosaic.py 250102_NB501631_0262_AHH7J7AFX7 MOS001_250201 --cleanup
 ```
 
@@ -95,8 +93,9 @@ python sarek_captainachab_mosaic.py 250102_NB501631_0262_AHH7J7AFX7 MOS001_25020
 4. **Nextflow Launch**: Activate `NF-core` Conda env and run Sarek pipeline with `-resume`.
 5. **VCF Decompression**: Switch to `Exome_prod` env, gunzip filtered VCFs.
 6. **CaptainAchab Submission**: For each sample, generate JSON and submit workflow via Cromwell in batches.
-7. **Batch Processing**: Monitor up to 6 concurrent jobs (configurable), retry on errors (up to 3 times), skip already finished.
+7. **Batch Processing**: Monitor up to 12 concurrent jobs (configurable), retry on errors (up to 3 times), skip already finished.
 8. **Optional Cleanup**: Remove temporary directories and files, retaining recalibrated CRAMs, filtered VCFs, and final reports.
+9. **Rsync Synchronization**: At the end of the workflow, the script uses `rsync` to synchronize the `Sarek_mosaique` directory into the run directory, ensuring all results are transferred and cleaning up temporary data.
 
 ---
 
@@ -135,6 +134,7 @@ When `--cleanup` is specified, after all pipelines finish, the script:
 
 ## License & Author
 
-* **License**: GNU General Public License
-* **Author**: Jean-Charles Delmas ([jean-charles.delmas@chu-montpellier.fr](mailto:jean-charles.delmas@chu-montpellier.fr))
-* **Version**: 0.0.1
+* **License**: GNU General Public License  
+* **Author**: Jean-Charles Delmas ([jean-charles.delmas@chu-montpellier.fr](mailto:jean-charles.delmas@chu-montpellier.fr))  
+* **Version**: 0.0.1  
+```
