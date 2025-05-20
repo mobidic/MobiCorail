@@ -171,7 +171,7 @@ def cleanup_mosaic(mosaic_dir, sample_names):
         print("Cleaning preprocessing directory...")
         for entry in os.listdir(prep_dir):
             if entry != "recalibrated":
-                shutil.rmtree(os.path.join(prep_dir, entry), ignore_errors=True)
+                shutil.rmtree(os.path.join(prep_dir, entry), ignore_errors=True) # forcing the remove even if they aren't empty
                 print(f"- Removed preprocessing subdir: {entry}")
 
     # Remove work and reference
@@ -183,21 +183,44 @@ def cleanup_mosaic(mosaic_dir, sample_names):
 
     # Variant calling cleanup
     vc_base = os.path.join(mosaic_dir, "variant_calling", "mutect2")
+    vcf_mutect2_removed = []
     if os.path.isdir(vc_base):
         print("Cleaning variant_calling/mutect2 directories...")
         for sample in sample_names:
             sample_dir = os.path.join(vc_base, sample)
             if os.path.isdir(sample_dir):
                 for fname in os.listdir(sample_dir):
-                    # Conserve tous les fichiers terminant par .filtered.vcf ou .filtered.vcf.gz
-                    if fname.endswith('.filtered.vcf') or fname.endswith('.filtered.vcf.gz'):
+                    if fname.endswith('.filtered.vcf') or fname.endswith('.filtered.vcf.gz'): # Keep all files with .filtered.vcf or .filtered.vcf.gz extension only
                         continue
                     path = os.path.join(sample_dir, fname)
                     if os.path.isdir(path):
                         shutil.rmtree(path, ignore_errors=True)
+                        vcf_mutect2_removed.append(f"{sample}/{fname}")
                     else:
                         os.remove(path)
-                    print(f"- Removed {fname} in {sample}")
+        if vcf_mutect2_removed:
+            print(f"✔ Removed intermediate VCF files in variant_calling/mutect2: {', '.join(vcf_mutect2_removed)}")
+                    
+    # Cromwell cleanup
+    for cromwell_dir in ["cromwell-executions", "cromwell-workflow-logs"]:
+        full_path = os.path.join(mosaic_dir, cromwell_dir)
+        if os.path.isdir(full_path):
+            print("Cleaning cromwell directories...")
+            shutil.rmtree(full_path, ignore_errors=True) # forcing the remove even if they aren't empty
+            print(f"✔ Removed {cromwell_dir} directory")
+
+    # Cleanup Achab dir by removing duplicated VCF files
+    achab_captainachab_dir = os.path.join(mosaic_dir, "achab", "CaptainAchab")
+    vcf_removed = []
+    if os.path.isdir(achab_captainachab_dir):
+        print("Cleaning duplicated VCF files in achab/CaptainAchab...")
+        vcf_files = [f for f in os.listdir(achab_captainachab_dir) if f.endswith(".vcf")] # select all VCF files in the CaptainAchab directory
+        for f in vcf_files:
+            os.remove(os.path(achab_captainachab_dir, f))
+            vcf_removed.append(f)
+        if vcf_removed:
+            print(f"✔ Removed duplicated VCF files in achab/CaptainAchab: {', '.join(vcf_removed)}")
+            
     print("=== Cleanup completed ===")
 
 # Main entry point
@@ -208,7 +231,6 @@ def main():
     parser.add_argument("run_subdir", help="Run subdirectory name (e.g. 250102_NB501631_0262_AHH7J7AFX7)")
     parser.add_argument("run_id", help="Run identifier (e.g. MOS001_250201)")
     parser.add_argument("--status", default="1", help="Value for status field")
-    parser.add_argument("--slurm", action="store_true", help="Submit/re-run on Slurm partition 'prod'")
     parser.add_argument("--cleanup", action="store_true", help="Perform cleanup after Sarek run")
     args = parser.parse_args()
 
@@ -353,10 +375,10 @@ def main():
                         os.remove(log)
                         achab_json(sample)
                         achab_script(sample)
-                        continue  # Stay in batch, wait for successful completion
+                        continue  # stay in batch, wait for successful completion
                     if 'CromWrap version : 1.0.0' in last and 'Done' in last:
                         print(f"Sample finished: {sample}, removing from the batch.")
-                        return sample  # Only then is it removed from the batch
+                        return sample  # only then is it removed from the batch
                 time.sleep(180)
 
         batch = []
