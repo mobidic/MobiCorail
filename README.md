@@ -109,7 +109,7 @@ python sarek_captainachab_mosaic.py 250102_NB501631_0262_AHH7J7AFX7 MOS001_25020
 
 ## Batch Processing Logic
 
-* **Batch size**: Default 6 concurrent CaptainAchab jobs.
+* **Batch size**: Default 12 concurrent CaptainAchab jobs.
 * **Retry policy**: On detecting `ERROR` or `failed` in logs, delete old log and resubmit (up to 3 attempts per sample).
 * **Skip logic**: If last line of log contains both `CromWrap version : 1.0.0` and `Done`, the sample is skipped and not resubmitted.
 * **Drain phase**: After submission loop, monitor all remaining jobs, removing each from the batch upon successful completion.
