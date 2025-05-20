@@ -69,7 +69,7 @@ python sarek_captainachab_mosaic.py <run_subdir> <run_id> [--status <status>] [-
 Example:
 
 ```bash
-python sarek_captainachab_mosaic.py250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --cleanup
+python sarek_captainachab_mosaic.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --cleanup
 ```
 
 ---
