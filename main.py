@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-# SBATCH directives...
+#SBATCH directives (if submitted directly)
+#SBATCH --job-name=NF-core_Sarek_prepare_mosaic
+#SBATCH --partition=prod
 
 __author__ = 'Jean-Charles Delmas'
 __edit__ = 'No one yet'
