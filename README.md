@@ -1,6 +1,7 @@
-# Sarek CaptainAchab Mosaic Pipeline Launcher
+# MobiCorail Sarek Pipeline Launcher
 
-`sarek_captainachab_mosaic.py` is a Python script designed to automate the preparation and execution of a Sarek NF-core analysis (mutect2) followed by CaptainAchab post-processing in batch mode on an HPC cluster.
+`MobiCorail_Sarek.py` is a Python script designed to automate the preparation and execution of a Sarek NF-core analysis (mutect2) followed by CaptainAchab post-processing in batch mode on an HPC cluster.
+This script was developped by the Mobidic team (https://github.com/mobidic/).
 
 ---
 
