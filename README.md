@@ -53,7 +53,7 @@ This script was developped by the Mobidic team (https://github.com/mobidic/).
 3. Make the script executable:  
 
    ```bash
-   chmod +x sarek_captainachab_mosaic.py
+   chmod +x MobiCorail_Sarek.py
    ```
 
 ---
@@ -64,13 +64,13 @@ Submit directly:
 
 ```bash
 # Local invocation
-python sarek_captainachab_mosaic.py <run_subdir> <run_id> [--status <status>] [--cleanup]
+python MobiCorail_Sarek.py <run_subdir> <run_id> [--status <status>] [--cleanup]
 ```
 
 Example:
 
 ```bash
-python sarek_captainachab_mosaic.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --cleanup
+python MobiCorail_Sarek.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --cleanup
 ```
 
 ---
