@@ -3,16 +3,26 @@
 #SBATCH --job-name=NF-core_Sarek_prepare_mosaic
 #SBATCH --partition=prod
 
-__author__ = 'Jean-Charles Delmas'
+__author__ = 'Jean-Charles DELMAS'
 __edit__ = 'No one yet'
 __license__ = 'GNU General Public License'
 __version__ = '0.0.1'
-__email__ = 'jean-charles.delmas@chu-montpellier.fr'
+__email__ = 'jean-charles.delmas@chu-montpellier.Fr'
 __status__ = 'test'
 
 """
 Script overview:
 This script prepares and launches a Sarek NF-core analysis (mutect2) with CaptainAchab post-processing.
+
+Main steps:
+1. Perform initial checks (directories, templates, environments, FASTQs).
+2. Generate the sample CSV from the template.
+3. Create the main JSON for the Sarek pipeline.
+4. Run Nextflow Sarek pipeline.
+5. Switch Conda environment to Exome_prod.
+6. Gunzip filtered VCFs.
+7. Prepare and launch CaptainAchab workflows in batches of 6.
+8. Optional cleanup of intermediate files.
 """
 
 import os
@@ -24,11 +34,14 @@ import csv
 import json
 import subprocess
 import time
+from pathlib import Path
 
+# Print error and exit
 def error_and_exit(msg):
     print(f"[ERROR] {msg}", file=sys.stderr)
     sys.exit(1)
 
+# Perform all initial resource and input checks
 def perform_initial_checks(
     run_dir,
     template_csv,
@@ -41,14 +54,17 @@ def perform_initial_checks(
 ):
     print("=== Starting initial checks ===")
 
+    # Check run directory exists
     if not os.path.isdir(run_dir):
         error_and_exit(f"Run directory not found: {run_dir}")
     print(f"✔ Run directory found: {run_dir}")
 
+    # Check template CSV
     if not os.path.isfile(template_csv):
         error_and_exit(f"Template CSV for Sarek not found: {template_csv}")
     print(f"✔ Template CSV for Sarek found: {template_csv}")
 
+    # Check template JSON
     if not os.path.isfile(template_json_sarek):
         error_and_exit(f"Sarek Template JSON for Sarek not found: {template_json_sarek}")
     print(f"✔ Sarek Template JSON for Sarek found: {template_json_sarek}")
@@ -69,6 +85,7 @@ def perform_initial_checks(
     except json.JSONDecodeError as e:
         error_and_exit(f"CaptainAchab Template JSON syntax error: {e}")
 
+    # Check conda scripts and environments
     if not os.path.isfile(conda_sh):
         error_and_exit(f"Conda activation script not found: {conda_sh}")
     print(f"✔ Conda activation script found: {conda_sh}")
@@ -81,6 +98,7 @@ def perform_initial_checks(
         error_and_exit(f"Conda environment Exome_prod not found: {conda_env_exome}")
     print(f"✔ Conda environment Exome_prod found: {conda_env_exome}")
 
+    # Check FastQs
     fastq_dir = os.path.join(run_dir, "FastQs")
     if not os.path.isdir(fastq_dir):
         error_and_exit(f"FastQs directory not found: {fastq_dir}")
@@ -90,6 +108,7 @@ def perform_initial_checks(
     r2_files = glob.glob(os.path.join(fastq_dir, "*_R2_001.fastq.gz"))
     print(f"✔ Found {len(r1_files)} R1 files and {len(r2_files)} R2 files")
 
+    # Pair R1/R2 into samples
     samples = {}
     for fq in r1_files:
         sample = os.path.basename(fq).split("_")[0]
@@ -98,21 +117,27 @@ def perform_initial_checks(
         sample = os.path.basename(fq).split("_")[0]
         samples.setdefault(sample, {})["R2"] = fq
 
+    # Exclude 'Undetermined'
     samples = {s: info for s, info in samples.items() if not s.startswith("Undetermined")}
 
+    # Check completeness
     incomplete = []
     for samp, info in samples.items():
         missing = []
-        if "R1" not in info: missing.append("R1")
-        if "R2" not in info: missing.append("R2")
-        if missing: incomplete.append((samp, missing))
+        if "R1" not in info:
+            missing.append("R1")
+        if "R2" not in info:
+            missing.append("R2")
+        if missing:
+            incomplete.append((samp, missing))
     if incomplete:
         for samp, miss in incomplete:
             print(f"[ERROR] Sample {samp} incomplete, missing: {', '.join(miss)}", file=sys.stderr)
         error_and_exit("Aborting due to incomplete FASTQ pairs.")
     print(f"✔ All FASTQ pairs complete: {len(samples)} samples (excluding Undetermined FASTQs).")
 
-    CENTRAL_BASE = '/path/to/central_base'
+    # Relocate workspace under central directory
+    CENTRAL_BASE = 'path/to/central/workspace'
     mosaic_dir = os.path.join(CENTRAL_BASE, f"Sarek_mosaique_{run_id}")
     try:
         os.makedirs(mosaic_dir, exist_ok=True)
@@ -122,6 +147,7 @@ def perform_initial_checks(
 
     print("=== Initial checks completed ===")
 
+    # Symlink FastQs
     fastq_symlink_dir = os.path.join(mosaic_dir, 'fastqs_symlink')
     try:
         os.makedirs(fastq_symlink_dir, exist_ok=True)
@@ -136,9 +162,11 @@ def perform_initial_checks(
 
     return fastq_dir, samples, mosaic_dir
 
+# Cleanup Sarek_mosaique
 def cleanup_mosaic(mosaic_dir, sample_names):
     print("\n=== Cleaning up Sarek_mosaique ===")
 
+    # Preprocessing: keep only 'recalibrated'
     prep_dir = os.path.join(mosaic_dir, "preprocessing")
     if os.path.isdir(prep_dir):
         print("Cleaning preprocessing directory...")
@@ -147,12 +175,14 @@ def cleanup_mosaic(mosaic_dir, sample_names):
                 shutil.rmtree(os.path.join(prep_dir, entry), ignore_errors=True)
                 print(f"✔ Removed preprocessing subdir: {entry}")
 
+    # Remove work and reference
     for d in ('work', 'reference'):
         dpath = os.path.join(mosaic_dir, d)
         if os.path.isdir(dpath):
             shutil.rmtree(dpath, ignore_errors=True)
             print(f"✔ Removed {d} directory")
 
+    # Variant calling cleanup
     vc_base = os.path.join(mosaic_dir, "variant_calling", "mutect2")
     vcf_mutect2_removed = []
     skip_cleanup = True
@@ -176,7 +206,7 @@ def cleanup_mosaic(mosaic_dir, sample_names):
                 if os.path.isdir(sample_dir):
                     for fname in os.listdir(sample_dir):
                         if fname.endswith('.filtered.vcf') or fname.endswith('.filtered.vcf.gz'):
-                            continue
+                            continue  # Keep only filtered VCFs (compressed or not)
                         path = os.path.join(sample_dir, fname)
                         if os.path.isdir(path):
                             shutil.rmtree(path, ignore_errors=True)
@@ -187,6 +217,7 @@ def cleanup_mosaic(mosaic_dir, sample_names):
             if vcf_mutect2_removed:
                 print(f"✔ Removed intermediate in variant_calling/mutect2: {', '.join(vcf_mutect2_removed)}")
 
+    # Cromwell cleanup
     for cromwell_dir in ["cromwell-executions", "cromwell-workflow-logs"]:
         full_path = os.path.join(mosaic_dir, cromwell_dir)
         if os.path.isdir(full_path):
@@ -194,6 +225,7 @@ def cleanup_mosaic(mosaic_dir, sample_names):
             shutil.rmtree(full_path, ignore_errors=True)
             print(f"✔ Removed {cromwell_dir} directory")
 
+    # Cleanup Achab dir by removing duplicated VCF files
     achab_captainachab_dir = os.path.join(mosaic_dir, "achab", "CaptainAchab")
     vcf_removed = []
     if os.path.isdir(achab_captainachab_dir):
@@ -205,45 +237,109 @@ def cleanup_mosaic(mosaic_dir, sample_names):
         if vcf_removed:
             print(f"✔ Removed duplicated VCF files in achab/CaptainAchab: {', '.join(vcf_removed)}")
 
+    # Cleanup .nextflow folder
+    nextflow_dir = os.path.join(mosaic_dir, ".nextflow")
+    if os.path.isdir(nextflow_dir):
+        try:
+            shutil.rmtree(nextflow_dir)
+            print(f"✔ Removed directory: {nextflow_dir}")
+        except Exception as e:
+            print(f"Failed to remove {nextflow_dir}: {e}")
+
     print("=== Cleanup completed ===")
 
 def organize_achab_outputs(mosaic_dir, sample_names):
-    print("\n=== Organizing CaptainAchab outputs ===")
-    achab_captainachab_dir = os.path.join(mosaic_dir, "achab", "CaptainAchab")
-    achab_excel_dir = os.path.join(achab_captainachab_dir, "achab_excel")
-    samples_moved = set()
+    """
+    Organizes CaptainAchab outputs:
+    - Recursively finds all files under mosaic_dir/achab whose filenames contain a sample name anywhere.
+    - Moves these files into mosaic_dir/achab/CaptainAchab/<sample>/
+    - Prints a single summary per sample listing all files moved for that sample.
+    - Cleans up empty directories (including inside CaptainAchab).
+    """
+    import os
+    import shutil
+    from collections import defaultdict
 
-    if os.path.isdir(achab_excel_dir):
-        excel_files = os.listdir(achab_excel_dir)
+    achab_dir = os.path.join(mosaic_dir, "achab")
+    captainachab_dir = os.path.join(achab_dir, "CaptainAchab")
+    files_to_move = []
+    # Dictionary: sample -> list of moved files (relative paths)
+    moved_files_by_sample = defaultdict(list)
+
+    # Recursively traverse all files under achab/
+    for root, dirs, files in os.walk(achab_dir):
+        for fname in files:
+            matched_sample = None
+            for sample in sample_names:
+                # Match if the sample name appears anywhere in the file name
+                if sample in fname:
+                    matched_sample = sample
+                    break
+            if matched_sample:
+                src = os.path.join(root, fname)
+                dst_dir = os.path.join(captainachab_dir, matched_sample)
+                dst = os.path.join(dst_dir, fname)
+                files_to_move.append((src, dst_dir, dst, matched_sample))
+
+    # Move all identified files to the appropriate sample directory
+    for src, dst_dir, dst, sample in files_to_move:
+        os.makedirs(dst_dir, exist_ok=True)
+        if os.path.abspath(src) != os.path.abspath(dst):
+            shutil.move(src, dst)
+            # Store relative path for nicer display
+            moved_files_by_sample[sample].append(os.path.relpath(dst, mosaic_dir))
+
+    # Print summary per sample
+    if not moved_files_by_sample:
+        print("⚠️  No files were found containing any sample name under achab/. Check your sample names and directory content.")
     else:
-        excel_files = []
+        for sample, files in sorted(moved_files_by_sample.items()):
+            print(f"Sample '{sample}': {len(files)} files moved:")
+            for f in sorted(files):
+                print(f"  - {f}")
 
-    for sample in sample_names:
-        sample_dir = os.path.join(achab_captainachab_dir, sample)
-        os.makedirs(sample_dir, exist_ok=True)
-        moved = False
-
-        txt_file = os.path.join(achab_captainachab_dir, f"{sample}_{sample}.versions.txt")
-        if os.path.isfile(txt_file):
-            shutil.move(txt_file, os.path.join(sample_dir, f"{sample}_{sample}.versions.txt"))
-            moved = True
-
-        if moved:
-            samples_moved.add(sample)
-
-    if os.path.isdir(achab_excel_dir) and not os.listdir(achab_excel_dir):
-        os.rmdir(achab_excel_dir)
-
-    if samples_moved:
-        print(f"✔ All versions.txt and achab_excel files were stored for samples: {', '.join(sorted(samples_moved))}")
-
+    # Remove empty directories, including inside CaptainAchab
+    for root, dirs, files in os.walk(achab_dir, topdown=False):
+        if not dirs and not files:
+            try:
+                os.rmdir(root)
+            except Exception:
+                pass
     print("=== Organization completed ===")
+
+def auto_move_and_cleanup(mosaic_dir: str):
+    """
+    For each file in the mosaic_dir, creates a subdirectory based on a part of the filename (e.g. the sample name),
+    moves the file into that subdirectory, and then removes any empty directories left behind.
+    Prints a summary of actions performed.
+    """
+    print("\n=== Classifying files and removing empty directories ===")
+    base = Path(mosaic_dir)
+    counts = {}
+    # Move files into corresponding subdirectories (always create subdirectory)
+    for file in base.rglob('*'):
+        if not file.is_file():
+            continue
+        sample_name = file.name.split('_')[0]
+        subdir = base / sample_name
+        subdir.mkdir(exist_ok=True)
+        dest = subdir / file.name
+        shutil.move(str(file), str(dest))
+        counts[sample_name] = counts.get(sample_name, 0) + 1
+    for name, cnt in counts.items():
+        print(f"✔ Moved {cnt} files into {name}")
+    # Remove any empty directories
+    for sub in sorted(base.rglob('*'), reverse=True):
+        if sub.is_dir() and not any(sub.iterdir()):
+            sub.rmdir()
+            print(f"✔ Removed empty directory: {sub.relative_to(base)}")
+    print("✔ Classification and cleanup tasks completed")
 
 def move_sarek_mosaique_inside_run_dir(run_dir, mosaic_dir, max_rsync_attempts=5):
     """
     Synchronize Sarek_mosaique into the run_dir using rsync, skipping fastqs_symlink.
     Once transfer is complete, try to remove the (old) mosaic_dir.
-    If deletion fails, retry.
+    If deletion fails because the directory is not empty, rerun rsync for any remaining files and retry removal (up to max_rsync_attempts).
     """
     print(f"\n=== Syncing the Sarek_mosaique dir into {run_dir} with rsync ===")
     destination = os.path.join(run_dir, "Sarek_mosaique")
@@ -263,12 +359,14 @@ def move_sarek_mosaique_inside_run_dir(run_dir, mosaic_dir, max_rsync_attempts=5
             print(f"Error during rsync: {e}")
             sys.exit(1)
 
+        # Try to remove the source directory
         print(f"→ Attempting to remove temporary directory {mosaic_dir}")
         try:
             shutil.rmtree(mosaic_dir)
             print(f"✔ Temporary directory {mosaic_dir} deleted.")
             break
         except Exception as e:
+            # Directory not empty, check what remains
             if os.path.isdir(mosaic_dir):
                 remaining = []
                 for root, dirs, files in os.walk(mosaic_dir):
@@ -278,7 +376,7 @@ def move_sarek_mosaique_inside_run_dir(run_dir, mosaic_dir, max_rsync_attempts=5
                         remaining.append(os.path.join(root, name))
                 if remaining:
                     print(f"Directory {mosaic_dir} not empty, {len(remaining)} items remain. Will retry rsync and removal.")
-                    time.sleep(1)
+                    time.sleep(1)  # brief pause between attempts
                     attempt += 1
                     continue
             print(f"Error while deleting the old directory {mosaic_dir}: {e}")
@@ -299,19 +397,24 @@ def move_sarek_mosaique_inside_run_dir(run_dir, mosaic_dir, max_rsync_attempts=5
 
     print(f"✔ Sarek_mosaique synchronized in {destination}")
 
+###################################################################################
+##################################### M A I N #####################################
+###################################################################################
+
 def main():
     parser = argparse.ArgumentParser(
         description="Prepare the CSV and JSON inputs for a Sarek NF-core run"
     )
-    parser.add_argument("run_subdir", help="Run subdirectory name")
-    parser.add_argument("run_id", help="Run identifier")
+    parser.add_argument("run_subdir", help="Run subdirectory name (e.g. 250102_NB501631_0262_AHH7J7AFX7)")
+    parser.add_argument("run_id", help="Run identifier (e.g. MOS001_250201)")
     parser.add_argument("--status", default="1", help="Value for status field")
     parser.add_argument("--cleanup", action="store_true", help="Perform cleanup after Sarek run")
     args = parser.parse_args()
 
-    RUNS_BASE = "/path/to/runs_base"
+    RUNS_BASE = "path/to/runs"
     run_dir = os.path.join(RUNS_BASE, args.run_subdir)
 
+    # Setup logging (console + file)
     log_path = os.path.join(run_dir, f"{args.run_id}_sarek_mosaic.log")
     log_f = open(log_path, 'w')
     class LoggerTee:
@@ -325,13 +428,14 @@ def main():
 
     print("Bioinformatics analysis pending...")
     try:
-        TEMPLATE_CSV = "/path/to/template_csv"
-        TEMPLATE_JSON_SAREK = "/path/to/template_json_sarek"
-        TEMPLATE_JSON_CAPTAINACHAB = "/path/to/template_json_captainachab"
-        CONDA_SH = "/path/to/conda_sh"
-        CONDA_ENV_NF = "/path/to/conda_env_nf"
-        CONDA_ENV_EXOME = "/path/to/conda_env_exome"
+        TEMPLATE_CSV = "path/to/template.csv"
+        TEMPLATE_JSON_SAREK = "path/to/template_sarek.json"
+        TEMPLATE_JSON_CAPTAINACHAB = "path/to/template_captainachab.json"
+        CONDA_SH = "path/to/conda.sh"
+        CONDA_ENV_NF = "path/to/conda/NF-core"
+        CONDA_ENV_EXOME = "path/to/conda/Exome_prod"
 
+        # Initial checks and workspace setup
         fastq_dir, samples, mosaic_dir = perform_initial_checks(
             run_dir,
             TEMPLATE_CSV,
@@ -343,6 +447,7 @@ def main():
             args.run_id
         )
 
+        # Create CSV
         print("\n=== Creating CSV ===")
         out_csv = os.path.join(mosaic_dir, f"{args.run_id}_sarek.csv")
         shutil.copy(TEMPLATE_CSV, out_csv)
@@ -353,6 +458,7 @@ def main():
                 info = samples[sample]
                 writer.writerow([sample, args.status, sample, 1, info['R1'], info['R2']])
 
+        # Create JSON
         print("\n=== Creating JSON ===")
         out_json = os.path.join(mosaic_dir, f"{args.run_id}_sarek_inputs.json")
         with open(TEMPLATE_JSON_SAREK) as jf:
@@ -363,6 +469,7 @@ def main():
             json.dump(data, jf, indent=2)
         print(f"✔ Generated JSON: {out_json}")
 
+        # Launch Nextflow Sarek
         achab_dir = os.path.join(mosaic_dir, "achab")
         if os.path.isdir(achab_dir) and os.listdir(achab_dir):
             print("✔ Achab folder already exists and not empty : avoiding Sarek's launch.")
@@ -371,20 +478,22 @@ def main():
             os.chdir(mosaic_dir)
             cmd_nf = (
                 f". {CONDA_SH} && conda activate {CONDA_ENV_NF} && "
-                f"nextflow run /path/to/sarek_nf "
-                f"-c /path/to/sarek_config "
+                f"nextflow run path/to/sarek/main.nf "
+                f"-c path/to/config/sarek_mosaic.config "
                 f"-resume -params-file {out_json}"
             )
             print(f"-> {cmd_nf}")
             subprocess.run(cmd_nf, shell=True, check=True, executable='/bin/bash')
             print("✔ Nextflow pipeline completed successfully.")
 
+        # Switch to Exome_prod
         print("\n=== Switching Conda environment from NF-core to Exome_prod ===")
         subprocess.run(f". {CONDA_SH} && conda deactivate", shell=True, executable='/bin/bash', check=True)
         print("✔ NF-core environment deactivated")
         subprocess.run(f". {CONDA_SH} && conda activate {CONDA_ENV_EXOME}", shell=True, executable='/bin/bash', check=True)
         print("✔ Exome_prod environment activated")
 
+        # Gunzip filtered VCFs
         achab_dir = os.path.join(mosaic_dir, "achab")
         if os.path.isdir(achab_dir) and os.listdir(achab_dir):
             print("✔ Achab folder already exists and not empty : avoiding gunzip VCF files.")
@@ -400,6 +509,7 @@ def main():
                 gunzipped.append(sample)
             print(f"✔ Gunzipped VCFs for: {', '.join(gunzipped)}")
 
+        # Processing CaptainAchab in batches of 12
         achab_dir = os.path.join(mosaic_dir, "achab")
         if os.path.isdir(achab_dir) and os.listdir(achab_dir):
             print("✔ Achab folder already exists and not empty : skipping CaptainAchab's launch.")
@@ -429,10 +539,10 @@ def main():
                 cmd = (
                     f". {CONDA_SH} && "
                     f"conda activate {CONDA_ENV_EXOME} && "
-                    f"bash /path/to/cww.sh --exec /path/to/cromwell.jar "
-                    f"--wdl /path/to/captainAchab.wdl --input {json_in} "
-                    f"--option /path/to/cromwell_option "
-                    f"--conf /path/to/slurm_conf "
+                    f"bash path/to/cww.sh --exec path/to/cromwell.jar "
+                    f"--wdl path/to/captainAchab.wdl --input {json_in} "
+                    f"--option path/to/cromwell_option_nocaching.json "
+                    f"--conf path/to/SLURM_nodb_nocaching.conf "
                     f"> {log_file} 2>&1"
                 )
                 subprocess.Popen(cmd, shell=True, executable='/bin/bash')
@@ -448,15 +558,16 @@ def main():
                         if not lines:
                             continue
                         last = lines[-1]
+                        # If error detected, delete log and relaunch, but keep in batch
                         if 'CromWrap version : 1.0.0 - ERROR' in lines or any('failed' in l.lower() for l in lines):
                             print(f"CaptainAchab error detected for {sample}, deleting log and relaunching.")
                             os.remove(log)
                             achab_json(sample)
                             achab_script(sample)
-                            continue
+                            continue  # stay in batch, wait for successful completion
                         if 'CromWrap version : 1.0.0' in last and 'Done' in last:
                             print(f"Sample finished: {sample}, removing from the batch.")
-                            return sample
+                            return sample  # only then is it removed from the batch
                     time.sleep(180)
 
             batch = []
@@ -470,7 +581,7 @@ def main():
                             last_line = lines[-1]
                             if "CromWrap version : 1.0.0" in last_line and "Done" in last_line:
                                 print(f"✔ {sample}: Achab log already finished, skipping re-run.")
-                                should_rerun = False
+                                should_rerun = False  # do NOT delete log!
                 if should_rerun:
                     if os.path.isfile(log_file):
                         os.remove(log_file)
@@ -489,6 +600,7 @@ def main():
                 batch.remove(done)
             print("✔ All CaptainAchab jobs completed.")
 
+        # Optional cleanup
         if args.cleanup:
             print("\n=== Cleanup ===")
             print("Removing useless folders, files and keeping :\nCRAM files recalibrated\nVCFs files (only filtered)\nExcel files generated by CaptainAchab\nProcessing ... (it takes time)")
@@ -500,6 +612,8 @@ def main():
     except Exception as e:
         error_and_exit(str(e))
     finally:
+        organize_achab_outputs(mosaic_dir, samples.keys())
+        #auto_move_and_cleanup(mosaic_dir)
         move_sarek_mosaique_inside_run_dir(run_dir, mosaic_dir)
         print("\nBioinformatics analysis completed!")
         log_f.close()
