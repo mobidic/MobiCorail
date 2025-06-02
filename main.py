@@ -3,11 +3,11 @@
 #SBATCH --job-name=NF-core_Sarek_prepare_mosaic
 #SBATCH --partition=prod
 
-__author__ = 'Your Name'
+__author__ = 'Jean-Charles DELMAS'
 __edit__ = 'No one yet'
 __license__ = 'GNU General Public License'
 __version__ = '0.0.1'
-__email__ = 'your@email.org'
+__email__ = 'jean-charles.delmas@chu-montpellier.Fr'
 __status__ = 'test'
 
 """
