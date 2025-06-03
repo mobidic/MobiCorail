@@ -37,8 +37,8 @@ This script was developped by the Mobidic team (https://github.com/mobidic/).
 * Python >= 3.9.17  
 * Nextflow >= 24.10.3  
 * Conda with two environments:  
-  * `NF-core` (for Sarek)  
-  * `gatk_env` (for CaptainAchab)  
+  * `NF-core` (for Sarek requirements : https://github.com/nf-core/sarek)  
+  * `gatk_env` (for CaptainAchab requirements : https://github.com/mobidic/Captain-ACHAB)
 * Templates:  
   * CSV template for Sarek input  
   * JSON templates for Sarek and CaptainAchab parameters  
