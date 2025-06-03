@@ -38,7 +38,7 @@ This script was developped by the Mobidic team (https://github.com/mobidic/).
 * Nextflow >= 24.10.3  
 * Conda with two environments:  
   * `NF-core` (for Sarek)  
-  * `Exome_prod` (for CaptainAchab)  
+  * `gatk_env` (for CaptainAchab)  
 * Templates:  
   * CSV template for Sarek input  
   * JSON templates for Sarek and CaptainAchab parameters  
@@ -92,7 +92,7 @@ python MobiCorail_Sarek.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --clean
 2. **CSV Generation**: Copy template CSV and append one line per sample.
 3. **JSON Creation**: Load Sarek JSON template, update inputs and output directory, and save.
 4. **Nextflow Launch**: Activate `NF-core` Conda env and run Sarek pipeline with `-resume`.
-5. **VCF Decompression**: Switch to `Exome_prod` env, gunzip filtered VCFs.
+5. **VCF Decompression**: Switch to `gatk_env` env, gunzip filtered VCFs.
 6. **CaptainAchab Submission**: For each sample, generate JSON and submit workflow via Cromwell in batches.
 7. **Batch Processing**: Monitor up to 12 concurrent jobs (configurable), retry on errors (up to 3 times), skip already finished.
 8. **Optional Cleanup**: Remove temporary directories and files, retaining recalibrated CRAMs, filtered VCFs, and final reports.
