@@ -98,6 +98,8 @@ python MobiCorail_Sarek.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --clean
 8. **Optional Cleanup**: Remove temporary directories and files, retaining recalibrated CRAMs, filtered VCFs, and final reports.
 9. **Rsync Synchronization**: At the end of the workflow, the script uses `rsync` to synchronize the `Sarek_mosaique` directory into the run directory, ensuring all results are transferred and cleaning up temporary data.
 
+![MobiCorail Sarek Pipeline v0 0 1 (4)](https://github.com/user-attachments/assets/22b7b196-9a08-458c-aa6a-542f78a9a4f4)
+
 ---
 
 ## Logging
