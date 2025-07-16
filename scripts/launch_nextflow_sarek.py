@@ -14,8 +14,8 @@ def launch_nextflow_sarek(mosaic_dir, json_path, CONDA_SH, CONDA_ENV_NF):
     os.chdir(mosaic_dir)
     cmd_nf = (
         f". {CONDA_SH} && conda activate {CONDA_ENV_NF} && "
-        f"nextflow run /bioinfo/softs/nf-core/sarek/3_5_0/main.nf "
-        f"-c /bioinfo/softs/nf-core/sarek/3_5_0/config_mobicorail/mobicorail_sarek.config "
+        f"nextflow run /path/to/nf-core/sarek/3_5_0/main.nf "
+        f"-c /path/to/nf-core/sarek/3_5_0/config_mobicorail/mobicorail_sarek.config "
         f"-resume -params-file {json_path} "
         f"--trim_fastq"
     )
