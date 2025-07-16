@@ -21,13 +21,13 @@ def create_json_sarek(mosaic_dir, args, TEMPLATE_JSON_SAREK, out_csv, error_and_
         print(f"✔ Sarek's step defined: variant_calling")
     if args.hg38:
         data['genome'] = "GATK.GRCh38"
-        data['dbsnp'] = "/bioinfo/refData/annotations/dbSNP/151_hg38/All_20180418.vcf.gz"
-        data['dbsnp_tbi'] = "/bioinfo/refData/annotations/dbSNP/151_hg38/All_20180418.vcf.gz.tbi"
-        data['known_indels'] = "/bioinfo/refData/iGenomes/Homo_sapiens/GATK/GRCh38/Annotation/GATKBundle/beta/Homo_sapiens_assembly38.known_indels.vcf.gz"
-        data['known_indels_tbi'] = "/bioinfo/refData/iGenomes/Homo_sapiens/GATK/GRCh38/Annotation/GATKBundle/beta/Homo_sapiens_assembly38.known_indels.vcf.gz.tbi"
-        data['fasta'] = "/mnt/chu-ngs/refData/genome/hg38/hg38.fa"
-        data['fasta_fai'] = "/mnt/chu-ngs/refData/genome/hg38/hg38.fa.fai"
-        data['intervals'] = "/bioinfo/refData/intervals/bedFiles/Twist_ctDNA_v2-hg38_1.bed"
+        data['dbsnp'] = "/path/to/dbSNP/151_hg38/All_20180418.vcf.gz"
+        data['dbsnp_tbi'] = "/path/to/dbSNP/151_hg38/All_20180418.vcf.gz.tbi"
+        data['known_indels'] = "/path/to/GATKBundle/beta/Homo_sapiens_assembly38.known_indels.vcf.gz"
+        data['known_indels_tbi'] = "/path/to/GATK/GRCh38/Annotation/GATKBundle/beta/Homo_sapiens_assembly38.known_indels.vcf.gz.tbi"
+        data['fasta'] = "/path/to/genome/hg38/hg38.fa"
+        data['fasta_fai'] = "/path/to/genome/hg38/hg38.fa.fai"
+        data['intervals'] = "/path/to/bed"
         print("HG38 option activated : pathways modified for hg38 analysis")
 
     if args.bed:
