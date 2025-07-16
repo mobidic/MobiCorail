@@ -52,9 +52,9 @@ def run_captainachab_workflow(mosaic_dir, args, TEMPLATE_JSON_CAPTAINACHAB, COND
         data_captain['captainAchab.inputVcf'] = vcf_path
         data_captain['captainAchab.outDir'] = achab_outdir
         if args.hg38:
-            data_captain['captainAchab.fastaGenome'] = "/mnt/chu-ngs/refData/genome/hg38/hg38.fa"
+            data_captain['captainAchab.fastaGenome'] = "/path/to/genome/hg38/hg38.fa"
             data_captain['captainAchab.genome'] = "hg38"
-            data_captain['captainAchab.customVCF'] = "/bioinfo/refData/annotations/LED/LED4ACHAB_hg38_last.vcf"
+            data_captain['captainAchab.customVCF'] = "/path/to/annotations/LED/LED4ACHAB_hg38_last.vcf"
             data_captain['captainAchab.annovarForMpa.GnomadExome'] = "gnomad41_exome"
             data_captain['captainAchab.annovarForMpa.GnomadGenome'] = "gnomad41_genome"
         if args.genomeref:
@@ -69,10 +69,10 @@ def run_captainachab_workflow(mosaic_dir, args, TEMPLATE_JSON_CAPTAINACHAB, COND
         cmd = (
             f". {CONDA_SH} && "
             f"conda activate {CONDA_ENV_GATK} && "
-            f"bash /bioinfo/softs/MobiDL/cww.sh --exec /bioinfo/softs/cromwell/cromwell.jar "
-            f"--wdl /home/jcdelmas/ACHAB/MobiDL/captainAchab.wdl --input {json_in} "
-            f"--option /bioinfo/softs/cromwell_conf/cromwell_option_nocaching.json "
-            f"--conf /bioinfo/softs/cromwell_conf/SLURM_nodb_nocaching.conf "
+            f"bash /path/to/MobiDL/cww.sh --exec /bioinfo/softs/cromwell/cromwell.jar "
+            f"--wdl /path/to/ACHAB/MobiDL/captainAchab.wdl --input {json_in} "
+            f"--option /path/to/cromwell_conf/cromwell_option_nocaching.json "
+            f"--conf /path/to/cromwell_conf/SLURM_nodb_nocaching.conf "
             f"> {log_file} 2>&1"
         )
         subprocess.Popen(cmd, shell=True, executable='/bin/bash')
