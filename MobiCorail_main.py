@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 
 __author__ = 'Jean-Charles Delmas'
-__edit__ = 'No one yet'
+__edit__ = 'Félix Vandermeeren'
 __license__ = 'GNU General Public License'
-__version__ = '0.1.0'
+__version__ = '1.0.1'
 __email__ = 'jean-charles.delmas@chu-montpellier.fr'
-__status__ = 'test'
+__status__ = 'prod'
 
 """
 Script overview:
@@ -109,9 +109,10 @@ def main():
         if args.samples:
             OLD_samples = samples
             samplesList = args.samples.split(',')
+            missing = [s for s in samplesList if s not in OLD_samples]
+            if missing:
+                error_and_exit(f"Sample(s) not found in FastQs directory: {', '.join(missing)}")
             samples = {s: info for s, info in OLD_samples.items() if s in samplesList}
-            if not samples:
-                error_and_exit("NO samples matched from provided list")
             print(f"✔ Restrict analysis to these samples: {samples.keys()}")
 
         # Create CSV and JSON for Sarek input (one line per sample in CSV and one JSON per analysis), then launch nextflow pipeline
