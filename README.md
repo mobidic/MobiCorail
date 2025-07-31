@@ -77,12 +77,23 @@ python MobiCorail_Sarek.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --clean
 
 ## Arguments
 
-| Argument     | Description                                                       |
-| ------------ | ----------------------------------------------------------------- |
-| `run_subdir` | Name of the run folder under `/path/to/NEXTSEQ/runs`          |
-| `run_id`     | Unique identifier for this analysis (e.g., `MOS001_250520`)       |
-| `--status`   | Value to write in the Sarek CSV status column (default: `1`)      |
-| `--cleanup`  | After successful run, remove intermediate files (keep only final) |
+| Required           | Description                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `run_subdir`       | Name of the run folder under `/path/to/NEXTSEQ/runs` (e.g., `250102_NBXXXXXX_0000_XXXXXXXXXX`).             |
+| `run_id`           | Unique identifier for this analysis (e.g., `250102_UMAI_hg19`).                                             |
+
+| Options            | Description                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `--status`         | Value to write in the Sarek CSV status column (default: `1`).                                               |
+| `--cleanup`        | After successful run, remove intermediate files (keep only final outputs).                                  |
+| `--bam_dir`        | Absolute path to a directory containing BAM/CRAM files. Starts directly at the variant calling step.        |
+| `--hg38`           | Use HG38-specific paths and reference files.                                                                |
+| `--bed`            | Absolute path to a BED file for restricting variant calling regions in the Sarek JSON.                      |
+| `--caller`         | Comma-separated list of variant callers to use (e.g., `haplotypecaller,deepvariant`). Default is `mutect2`. |
+| `--samples`        | Comma-separated list of sample names to restrict analysis (e.g., `HG002-exomeTwist-full,CAD1234`).          |
+| `--genomeref`      | Absolute path to a genome reference FASTA file (overrides default reference).                               |
+| `--sarekonly`      | If specified, run only the Sarek pipeline and exit before post-processing.                                  |
+| `--allelicbalance` | Allelic balance filter range as two floats separated by a comma (e.g., `0.01,0.39`).                        |
 
 ---
 
