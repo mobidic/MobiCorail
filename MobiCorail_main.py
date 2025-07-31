@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 
 __author__ = 'Jean-Charles Delmas'
-__edit__ = 'No one yet'
+__edit__ = 'Félix Vandermeeren'
 __license__ = 'GNU General Public License'
-__version__ = '0.1.0'
+__version__ = '1.0.1'
 __email__ = 'jean-charles.delmas@chu-montpellier.fr'
-__status__ = 'test'
+__status__ = 'prod'
 
 """
 Script overview:
@@ -62,6 +62,7 @@ def main():
     parser.add_argument("--hg38", action="store_true", help="Use pathways for HG38 analysis.")
     parser.add_argument("--bed", help="Absolute path for BED file to use as intervals in Sarek JSON for analysis.")
     parser.add_argument("--caller", help="Comma-separated list of variant callers from Sarek to use (e.g. haplotypecaller,deepvariant). Mutect2 is provided by default.")
+    parser.add_argument("--samples", help="Comma-separated list of samples to restrict analysis to (e.g. CSG1234,CAD6789).")
     parser.add_argument("--genomeref", help="Absolute path for genome reference to use for analysis (must be FASTA).")
     parser.add_argument("--sarekonly", action="store_true", help="Only use Sarek and exit the pipeline.")
     parser.add_argument("--allelicbalance", type=parse_allelic_balance, help="Allelic balance filter range as two floats separated by a comma (by default : 0.01,0.39).")
@@ -104,6 +105,18 @@ def main():
             run_dir, TEMPLATE_CSV, TEMPLATE_JSON_SAREK, TEMPLATE_JSON_ACHAB,
             CONDA_SH, CONDA_ENV_NF, CONDA_ENV_GATK, args.run_id, args
         )
+
+        if args.samples:
+            samplesList = args.samples.split(',')
+            missing = [s for s in samplesList if s not in samples]
+            if missing:
+                error_and_exit(
+                    f"Sample(s) not found in FastQs directory: {', '.join(missing)}\n"
+                    f"Samples found: {', '.join(samples.keys())}\n"
+                    f"Try again."
+                )
+            samples = {s: info for s, info in samples.items() if s in samplesList}
+            print(f"✔ Restrict analysis to these samples: {', '.join(samples.keys())}")
 
         # Create CSV and JSON for Sarek input (one line per sample in CSV and one JSON per analysis), then launch nextflow pipeline
         out_csv = create_csv_sarek(samples, mosaic_dir, args, TEMPLATE_CSV)
