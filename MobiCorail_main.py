@@ -107,13 +107,16 @@ def main():
         )
 
         if args.samples:
-            OLD_samples = samples
             samplesList = args.samples.split(',')
-            missing = [s for s in samplesList if s not in OLD_samples]
+            missing = [s for s in samplesList if s not in samples]
             if missing:
-                error_and_exit(f"Sample(s) not found in FastQs directory: {', '.join(missing)}")
-            samples = {s: info for s, info in OLD_samples.items() if s in samplesList}
-            print(f"✔ Restrict analysis to these samples: {samples.keys()}")
+                error_and_exit(
+                    f"Sample(s) not found in FastQs directory: {', '.join(missing)}\n"
+                    f"Samples found: {', '.join(samples.keys())}\n"
+                    f"Try again."
+                )
+            samples = {s: info for s, info in samples.items() if s in samplesList}
+            print(f"✔ Restrict analysis to these samples: {', '.join(samples.keys())}")
 
         # Create CSV and JSON for Sarek input (one line per sample in CSV and one JSON per analysis), then launch nextflow pipeline
         out_csv = create_csv_sarek(samples, mosaic_dir, args, TEMPLATE_CSV)
