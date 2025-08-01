@@ -89,7 +89,7 @@ python MobiCorail_Sarek.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --clean
 | `--bam_dir`        | Absolute path to a directory containing BAM/CRAM files. Starts directly at the variant calling step.        |
 | `--hg38`           | Use HG38-specific paths and reference files.                                                                |
 | `--bed`            | Absolute path to a BED file for restricting variant calling regions in the Sarek JSON.                      |
-| `--caller`         | Comma-separated list of variant callers to use (e.g., `haplotypecaller,deepvariant`). Default is `mutect2`. The full list is avalaible at : https://nf-co.re/sarek/3.5.0/parameters/#tools |
+| `--caller`         | Comma-separated list of variant callers to use (e.g., `haplotypecaller,deepvariant`). Default is `mutect2`. The whole list is avalaible at : https://nf-co.re/sarek/3.5.0/parameters/#tools |
 | `--samples`        | Comma-separated list of sample names to restrict analysis (e.g., `HG002-exomeTwist-full,CAD1234`).          |
 | `--genomeref`      | Absolute path to a genome reference FASTA file (overrides default reference).                               |
 | `--sarekonly`      | If specified, run only the Sarek pipeline and exit before post-processing.                                  |
