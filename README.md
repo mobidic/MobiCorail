@@ -35,7 +35,7 @@ This script was developped by the Mobidic team (https://github.com/mobidic/).
 ## Requirements
 
 * Python >= 3.9.17  
-* Nextflow >= 24.10.3  
+* Nextflow >= 24.10.3 (but it isn't recommended to use a version above 24.10.6 : https://nf-co.re/advisories/process-shell-configuration)
 * Conda with two environments:  
   * `NF-core` (for Sarek requirements : https://github.com/nf-core/sarek)  
   * `gatk_env` (for CaptainAchab requirements : https://github.com/mobidic/Captain-ACHAB)
@@ -137,6 +137,7 @@ When `--cleanup` is specified, after all pipelines finish, the script:
 * Removes `work/` and `reference/` directories under the output mosaic.
 * In `variant_calling/mutect2/`, retains only `.filtered.vcf[.gz]` files per sample.
 
+For the moment, the --cleanup option don't work without mutect2 as a caller.
 ---
 
 ## Error Handling
