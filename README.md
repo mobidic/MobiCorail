@@ -34,7 +34,7 @@ This script was developped by the Mobidic team (https://github.com/mobidic/).
 
 ## Requirements
 
-* Python >= 3.9.17  
+* Python >= 3.9.17 with openpyxl
 * Nextflow >= 24.10.3 (but it isn't recommended to use a version above 24.10.6 : https://nf-co.re/advisories/process-shell-configuration)
 * Conda with two environments:  
   * `NF-core` (for Sarek requirements : https://github.com/nf-core/sarek)  
