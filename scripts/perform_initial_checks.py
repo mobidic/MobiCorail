@@ -12,13 +12,21 @@ def perform_initial_checks(
     run_dir,
     template_csv,
     template_json_sarek,
+    template_json_sarek_hg38,
+    template_json_sarek_umi,
     template_json_captainachab,
+    template_json_captainachab_hg38,
     conda_sh,
     conda_env_nf,
     conda_env_gatk,
     run_id,
-    args
+    args,
+    version_str="unknown"
 ):
+
+    # Check MobiCorail's version
+    print(f"=== MOBICORAIL PIPELINE VERSION : {version_str} ===\n")
+
     print("=== Starting initial checks ===")
 
     # Check run directory exists
@@ -31,7 +39,7 @@ def perform_initial_checks(
         if not os.path.isabs(args.bam_dir):
             error_and_exit("Should be an absolute path to BAM directory")
         if not os.path.isdir(args.bam_dir):
-            error_and_exit("BAM/CRAM directory not found in : {args.bam_dir}")
+            error_and_exit(f"BAM/CRAM directory not found in : {args.bam_dir}")  # <- f-string fix
         bam_files = glob.glob(os.path.join(args.bam_dir, "*.bam"))
         bai_files = glob.glob(os.path.join(args.bam_dir, "*.bai"))
         cram_files = glob.glob(os.path.join(args.bam_dir, "*.cram"))
@@ -53,26 +61,67 @@ def perform_initial_checks(
         error_and_exit(f"Template CSV for Sarek not found: {template_csv}")
     print(f"✔ Template CSV for Sarek found: {template_csv}")
 
-    # Check template JSON
-    if not os.path.isfile(template_json_sarek):
-        error_and_exit(f"Sarek Template JSON for Sarek not found: {template_json_sarek}")
-    print(f"✔ Sarek Template JSON for Sarek found: {template_json_sarek}")
-    try:
-        with open(template_json_sarek) as jf:
-            json.load(jf)
-        print("✔ Template JSON is valid JSON.")
-    except json.JSONDecodeError as e:
-        error_and_exit(f"Template JSON syntax error: {e}")
+    # Check templates JSON
+    # --- Sarek ---
+    if args.umi:
+        # UMI template for Sarek (independent of hg38)
+        if not os.path.isfile(template_json_sarek_umi):
+            error_and_exit(f"Template JSON for Sarek UMI not found: {template_json_sarek_umi}")
+        print(f"✔ Template JSON for Sarek UMI found: {template_json_sarek_umi}")
+        try:
+            with open(template_json_sarek_umi) as jf:
+                json.load(jf)
+            print("✔ Sarek Template JSON UMI is valid JSON.")
+        except json.JSONDecodeError as e:
+            error_and_exit(f"Sarek Template JSON UMI syntax error: {e}")
 
-    if not os.path.isfile(template_json_captainachab):
-        error_and_exit(f"Template JSON for CaptainAchab not found: {template_json_captainachab}")
-    print(f"✔ Template JSON for CaptainAchab found: {template_json_captainachab}")
-    try:
-        with open(template_json_captainachab) as jf:
-            json.load(jf)
-        print("✔ CaptainAchab Template JSON is valid JSON.")
-    except json.JSONDecodeError as e:
-        error_and_exit(f"CaptainAchab Template JSON syntax error: {e}")
+    elif args.hg38:
+        # HG38 template for Sarek (no UMI)
+        if not os.path.isfile(template_json_sarek_hg38):
+            error_and_exit(f"Sarek Template JSON HG38 for Sarek not found: {template_json_sarek_hg38}")
+        print(f"✔ Sarek Template JSON HG38 for Sarek found: {template_json_sarek_hg38}")
+        try:
+            with open(template_json_sarek_hg38) as jf:
+                json.load(jf)
+            print("✔ Template JSON HG38 is valid JSON.")
+        except json.JSONDecodeError as e:
+            error_and_exit(f"Template JSON HG38 syntax error: {e}")
+
+    else:
+        # Classic template (neither hg38 nor umi)
+        if not os.path.isfile(template_json_sarek):
+            error_and_exit(f"Sarek Template JSON for Sarek not found: {template_json_sarek}")
+        print(f"✔ Sarek Template JSON for Sarek found: {template_json_sarek}")
+        try:
+            with open(template_json_sarek) as jf:
+                json.load(jf)
+            print("✔ Template JSON is valid JSON.")
+        except json.JSONDecodeError as e:
+            error_and_exit(f"Template JSON syntax error: {e}")
+
+    # --- CaptainAchab ---
+    if args.hg38 or args.umi:
+        # Only check HG38 Achab when hg38 or umi are passed
+        if not os.path.isfile(template_json_captainachab_hg38):
+            error_and_exit(f"Template JSON for CaptainAchab HG38 not found: {template_json_captainachab_hg38}")
+        print(f"✔ Template JSON for CaptainAchab HG38 found: {template_json_captainachab_hg38}")
+        try:
+            with open(template_json_captainachab_hg38) as jf:
+                json.load(jf)
+            print("✔ CaptainAchab Template JSON HG38 is valid JSON.")
+        except json.JSONDecodeError as e:
+            error_and_exit(f"CaptainAchab Template JSON HG38 syntax error: {e}")
+    else:
+        # Otherwise use the classic Achab template
+        if not os.path.isfile(template_json_captainachab):
+            error_and_exit(f"Template JSON for CaptainAchab not found: {template_json_captainachab}")
+        print(f"✔ Template JSON for CaptainAchab found: {template_json_captainachab}")
+        try:
+            with open(template_json_captainachab) as jf:
+                json.load(jf)
+            print("✔ CaptainAchab Template JSON is valid JSON.")
+        except json.JSONDecodeError as e:
+            error_and_exit(f"CaptainAchab Template JSON syntax error: {e}")
 
     # Check conda scripts and environments
     if not os.path.isfile(conda_sh):
@@ -89,7 +138,12 @@ def perform_initial_checks(
 
     # Check FastQs
     if not args.bam_dir:
-        fastq_dir = os.path.join(run_dir, "FastQs")
+        # Use --sequencer_runs if provided (as absolute path); otherwise <run_dir>/FastQs
+        fastq_dir = (
+            os.path.abspath(getattr(args, "sequencer_runs"))
+            if getattr(args, "sequencer_runs", None)
+            else os.path.join(run_dir, "FastQs")
+        )
         if not os.path.isdir(fastq_dir):
             error_and_exit(f"FastQs directory not found: {fastq_dir}")
         print(f"✔ FastQs directory found: {fastq_dir}")
@@ -114,9 +168,13 @@ def perform_initial_checks(
             sample = os.path.basename(fq).split("_")[0]
             samples.setdefault(sample, {})["R2"] = fq
 
-        # Exclude 'Undetermined'
-        samples = {s: info for s, info in samples.items() if not s.startswith("Undetermined")}
-
+        # Exclude 'Undetermined and H2O'
+        samples = {
+            s: info
+            for s, info in samples.items()
+            if not s.startswith("Undetermined") and not s.lower().startswith("h2o")
+        }
+        
         # Check completeness
         if not args.bam_dir:
             incomplete = []
@@ -132,7 +190,7 @@ def perform_initial_checks(
                 for samp, miss in incomplete:
                     print(f"[ERROR] Sample {samp} incomplete, missing: {', '.join(miss)}", file=sys.stderr)
                 error_and_exit("Aborting due to incomplete FASTQ pairs.")
-            print(f"✔ All FASTQ pairs complete: {len(samples)} samples (excluding Undetermined FASTQs).")
+            print(f"✔ All FASTQ pairs complete: {len(samples)} samples (excluding Undetermined and H2O FASTQs).")
         else:
             incomplete = []
             for samp, info in samples.items():
@@ -158,16 +216,32 @@ def perform_initial_checks(
                 error_and_exit("Aborting due to missing BAM/BAI or CRAM/CRAI.")
             print(f"✔ Valid BAM+BAI or CRAM+CRAI found for {len(samples)} samples.")
 
+    # If a Nextflow config was provided, show it
+    cfg = getattr(args, "config", None)
+    if cfg:
+        if not os.path.isabs(cfg):
+            error_and_exit("--config must be an absolute path.")
+        if not os.path.isfile(cfg):
+            error_and_exit(f"Nextflow config file not found: {cfg}")
+        print(f"✔ Nextflow config: {cfg}")
+
     # Relocate workspace under central directory
-    CENTRAL_BASE = '/mnt/chu-ngs2/Labos/UMAI/LancementAnalyseCluster'
-    mosaic_dir = os.path.join(CENTRAL_BASE, f"MobiCorail_Sarek_{run_id}")
+    pathout = getattr(args, 'pathout', None)
+    if pathout:
+        if not os.path.isabs(pathout):
+            error_and_exit("Should be an absolute path to CENTRAL BASE WORK DIRECTORY.")
+        if not os.path.isdir(pathout):
+            error_and_exit(f"Path directory doesn't exist: {pathout}")
+        CENTRAL_BASE = pathout
+    else:
+        CENTRAL_BASE = '/scratch/tmp/'
+
+    mosaic_dir = os.path.join(CENTRAL_BASE, f"MobiCorail_{run_id}")
     try:
         os.makedirs(mosaic_dir, exist_ok=True)
         print(f"✔ Mosaic directory created or exists: {mosaic_dir}")
     except Exception as e:
         error_and_exit(f"Failed to create output directory {mosaic_dir}: {e}")
-
-    print("=== Initial checks completed ===")
 
     # Symlink FastQs
     if not args.bam_dir:
@@ -183,6 +257,6 @@ def perform_initial_checks(
         except Exception as e:
             error_and_exit(f"Failed to create FASTQ symlinks: {e}")
 
-    return fastq_dir if not args.bam_dir else None, samples, mosaic_dir
+    print("=== Initial checks completed ===")
 
-# Cleanup MobiCorail_Sarek
+    return fastq_dir if not args.bam_dir else None, samples, mosaic_dir
