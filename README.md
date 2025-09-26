@@ -182,5 +182,6 @@ When `--cleanup` is specified, after all pipelines finish, the script:
 ## License & Author
 
 * **License**: GNU General Public License  
-* **Author**: Jean-Charles Delmas ([jean-charles.delmas@chu-montpellier.fr](mailto:jean-charles.delmas@chu-montpellier.fr))  
+* **Author**: Jean-Charles Delmas ([jean-charles.delmas@chu-montpellier.fr](mailto:jean-charles.delmas@chu-montpellier.fr))
+* **Contributor** : Félix Vandermeeren
 * **Version**: 1.2.0
