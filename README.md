@@ -1,6 +1,6 @@
 # MobiCorail Sarek Pipeline Launcher
 
-`MobiCorail_Sarek.py` is a Python script designed to automate the preparation and execution of a Sarek NF-core analysis (mutect2) followed by CaptainAchab post-processing in batch mode on an HPC cluster.
+`MobiCorail_main.py` is a Python script designed to automate the preparation and execution of a Sarek NF-core analysis (mutect2) followed by CaptainAchab post-processing in batch mode on an HPC cluster.
 This script was developped by the Mobidic team (https://github.com/mobidic/).
 
 ---
@@ -23,25 +23,25 @@ This script was developped by the Mobidic team (https://github.com/mobidic/).
 
 ## Features
 
-* Validates input directories, templates, Conda environments, and FASTQ files  
-* Generates sample CSV and JSON parameter files for Sarek pipeline  
-* Launches Sarek NF-core analysis with Nextflow  
-* Switches Conda environment and gunzips filtered VCFs  
-* Submits CaptainAchab workflows in configurable batch sizes with log-based retry logic  
-* Optional cleanup of intermediate files, keeping only recalibrated CRAMs and filtered VCFs  
+* Validates input directories, templates, Conda environments, and FASTQ/BAM-CRAM inputs
+* Launches Sarek (Nextflow) with resume and optional custom config  
+* Switches Conda environment and decompresses filtered VCFs (keeps `.vcf.gz`)  
+* Submits CaptainAchab workflows in batches with log-based monitoring & auto-relaunch  
+* Optional cleanup of intermediate files with caller-aware retention rules  
+* Relocates outputs to the run directory with `rsync` while preserving the project folder name
 
 ---
 
 ## Requirements
 
-* Python >= 3.9.17 with openpyxl
-* Nextflow >= 24.10.3 (but it isn't recommended to use a version above 24.10.6 : https://nf-co.re/advisories/process-shell-configuration)
+* Python ≥ 3.9.17 with `openpyxl`  
+* Nextflow ≥ 24.10.3 (avoid > 24.10.6 per nf-core advisory: https://nf-co.re/advisories/process-shell-configuration)  
 * Conda with two environments:  
-  * `NF-core` (for Sarek requirements : https://github.com/nf-core/sarek)  
-  * `gatk_env` (for CaptainAchab requirements : https://github.com/mobidic/Captain-ACHAB)
+  * `NF-core` (compatible with **nf-core/sarek 3.5.1**)  
+  * `gatk4.6Env` (for CaptainAchab prerequisites: https://github.com/mobidic/Captain-ACHAB)  
 * Templates:  
   * CSV template for Sarek input  
-  * JSON templates for Sarek and CaptainAchab parameters  
+  * JSON templates for Sarek (**HG19**, **HG38**, **UMI**) and CaptainAchab (**HG19**, **HG38**)  
 * HPC cluster with SLURM  
 
 ---
@@ -49,11 +49,11 @@ This script was developped by the Mobidic team (https://github.com/mobidic/).
 ## Installation
 
 1. Clone or copy the script into your analysis directory.  
-2. Ensure the paths to **templates**, **Conda**, **Nextflow**, **create_json_sarek.py**, **launch_nextflow_sarek.py** and **run_captainachab_workflow.py** are correctly set within the script.  
+2. Ensure the paths to **MobiCorail_main.py**, **templates**, **Conda**, **Nextflow**, **create_json_sarek.py**, **launch_nextflow_sarek.py** and **run_captainachab_workflow.py** are correctly set within the script.  
 3. Make the script executable:  
 
    ```bash
-   chmod +x MobiCorail_Sarek.py
+   chmod +x MobiCorail_main.py
    ```
 
 ---
@@ -64,13 +64,41 @@ Submit directly:
 
 ```bash
 # Local invocation
-python MobiCorail_Sarek.py <run_subdir> <run_id> [--status <status>] [--cleanup]
+python MobiCorail_main.py <run_subdir> <run_id> [--status <status>] [--cleanup]
 ```
 
-Example:
+FastQs mode:
 
 ```bash
+# Example (standard launch : hg19 + input FastQs + cleanup)
 python MobiCorail_Sarek.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --cleanup
+```
+
+```bash
+# Example (custom launch : hg38 + input FastQs + germline callers + cleanup)
+python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --hg38 --status 0 --caller deepvariant,haplotypecaller --cleanup
+```
+
+```bash
+# Example (custom launch : hg19 + custom input FastQs + custom output + cleanup)
+python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --sequencer_runs /data/fastqs --pathout /path/to/output --cleanup
+```
+
+```bash
+# Example (custom launch : hg19 + custom config file + cleanup)
+python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --config /path/to/sarek.config --cleanup
+```
+
+```bash
+# Example (custom launch : hg19 + custom config file + custom samples in fastqs dir + cleanup)
+python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --config /path/to/sarek.config --samples CSG1234,CAD6789 --cleanup
+```
+
+BAM/CRAM mode:
+
+```bash
+# Example (custom launch : hg38 + input bam directory + cleanup)
+python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --bam_dir /path/to/bam_directory --hg38 --cleanup
 ```
 
 ---
@@ -85,15 +113,20 @@ python MobiCorail_Sarek.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --clean
 | Options            | Description                                                                                                 |
 | ------------------ | ----------------------------------------------------------------------------------------------------------- |
 | `--status`         | Value to write in the Sarek CSV status column (default: `1`).                                               |
-| `--cleanup`        | After successful run, remove intermediate files (keep only final outputs).                                  |
-| `--bam_dir`        | Absolute path to a directory containing BAM/CRAM files. Starts directly at the variant calling step.        |
-| `--hg38`           | Use HG38-specific paths and reference files.                                                                |
-| `--bed`            | Absolute path to a BED file for restricting variant calling regions in the Sarek JSON.                      |
-| `--caller`         | Comma-separated list of variant callers to use (e.g., `haplotypecaller,deepvariant`). Default is `mutect2`. The whole list is avalaible at : https://nf-co.re/sarek/3.5.0/parameters/#tools |
-| `--samples`        | Comma-separated list of sample names to restrict analysis (e.g., `HG002-exomeTwist-full,CAD1234`).          |
-| `--genomeref`      | Absolute path to a genome reference FASTA file (overrides default reference).                               |
-| `--sarekonly`      | If specified, run only the Sarek pipeline and exit before post-processing.                                  |
-| `--allelicbalance` | Allelic balance filter range as two floats separated by a comma (e.g., `0.01,0.39`).                        |
+| `--cleanup`        | Remove intermediates while keeping final outputs.                                                           |
+| `--bam_dir`        | **Absolute** path with BAM/CRAM files to start at variant calling.                                          |
+| `--hg38`           | Use HG38 templates (Sarek + CaptainAchab).                                                                  |
+| `--umi`            | Use the **UMI** Sarek template (HG38) and add UMI read structure.                                           |
+| `--bed`            | **Absolute** BED path for intervals.                                                                        |
+| `--caller`         | Comma-separated callers (e.g. `mutect2,haplotypecaller,deepvariant`). Default `mutect2`. Tools: https://nf-co.re/sarek/3.5.1/parameters/#tools |
+| `--samples`        | Comma-separated sample names to restrict analysis.                                                          |
+| `--genomeref`      | **Absolute** FASTA path (overrides template).                                                               |
+| `--sarekonly`      | Run Sarek only and exit.                                                                                    |
+| `--sequencer_runs` | **Absolute** base path to raw FastQs.                                                                       |
+| `--pathout`        | **Absolute** base work directory for outputs (default `/scratch/tmp/`).                                     |
+| `-c, --config`     | **Absolute** path to a custom Nextflow config for Sarek.                                                    |
+| `--allelicbalance` | Allelic balance range (e.g., `0.01,0.39`).                                                                  |
+| `--version`, `-V`  | Print MobiCorail version and exit.                                                                          |
 
 ---
 
@@ -102,12 +135,12 @@ python MobiCorail_Sarek.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --clean
 1. **Initial Checks**: Verify directories, template files, Conda scripts and environments, and completeness of FASTQ pairs.
 2. **CSV Generation**: Copy template CSV and append one line per sample.
 3. **JSON Creation**: Load Sarek JSON template, update inputs and output directory, and save.
-4. **Nextflow Launch**: Activate `NF-core` Conda env and run Sarek pipeline with `-resume`.
-5. **VCF Decompression**: Switch to `gatk_env` env, gunzip filtered VCFs.
-6. **CaptainAchab Submission**: For each sample, generate JSON and submit workflow via Cromwell in batches.
+4. 4. **Nextflow Launch**: Activate `NF-core` env and run **nf-core/sarek 3.5.1** with `-resume` and `-ansi-log false` (optional custom `-c`).
+5. **VCF Decompression**: Switch to `gatk4.6Env`, prefer `*.filtered.vcf.gz` (fallback `*.vcf.gz`), decompress to `.vcf` **without removing** `.vcf.gz`; skip if `achab/` already has outputs.
+6. **CaptainAchab Submission**: Generate per-sample JSON; when `--hg38`, use the **HG38 CaptainAchab template**; submit via Cromwell in batches of 12.
 7. **Batch Processing**: Monitor up to 12 concurrent jobs (configurable), retry on errors (up to 3 times), skip already finished.
-8. **Optional Cleanup**: Remove temporary directories and files, retaining recalibrated CRAMs, filtered VCFs, and final reports.
-9. **Rsync Synchronization**: At the end of the workflow, the script uses `rsync` to synchronize the `Sarek_mosaique` directory into the run directory, ensuring all results are transferred and cleaning up temporary data.
+8. **Optional Cleanup**: Preserve `multiqc/`; keep only `recalibrated` and `markduplicates` in preprocessing; in `variant_calling/<caller>/` retain final/filtered `.vcf.gz` (+ `.tbi`); remove stray `.vcf`; in `achab/CaptainAchab` keep only `*_MPA.vcf`.
+9. **Rsync Synchronization**: `rsync` the working folder into the run directory **preserving the folder name** (e.g., `MobiCorail_{run_id}`) with safe deletion of the temporary source.
 
 ![MobiCorail Sarek Pipeline v0 0 1 (6)](https://github.com/user-attachments/assets/42332102-0bac-4e88-a005-6e129462aa2d)
 
@@ -115,7 +148,7 @@ python MobiCorail_Sarek.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --clean
 
 ## Logging
 
-* All stdout and stderr are tee’d to a log file in the run directory: `<run_id>_sarek_mosaic.log`.
+* All stdout and stderr are tee’d to a log file in the run directory: `<run_id>_MobiCorail.log`.
 * Per-sample CaptainAchab logs are stored as `<sample>_captainAchab.log` in the `achab/` subdirectory.
 
 ---
@@ -137,7 +170,6 @@ When `--cleanup` is specified, after all pipelines finish, the script:
 * Removes `work/` and `reference/` directories under the output mosaic.
 * In `variant_calling/mutect2/`, retains only `.filtered.vcf[.gz]` files per sample.
 
-For the moment, the --cleanup option don't work without mutect2 as a caller.
 ---
 
 ## Error Handling
@@ -151,4 +183,4 @@ For the moment, the --cleanup option don't work without mutect2 as a caller.
 
 * **License**: GNU General Public License  
 * **Author**: Jean-Charles Delmas ([jean-charles.delmas@chu-montpellier.fr](mailto:jean-charles.delmas@chu-montpellier.fr))  
-* **Version**: 0.0.1
+* **Version**: 1.2.0
