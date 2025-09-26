@@ -6,16 +6,28 @@ import sys
 
 def move_inside_run_dir(run_dir, mosaic_dir, max_rsync_attempts=5):
     """
-    Synchronize MobiCorail_Sarek into the run_dir using rsync, skipping fastqs_symlink.
-    Once transfer is complete, try to remove the (old) mosaic_dir.
-    If deletion fails because the directory is not empty, rerun rsync for any remaining files and retry removal (up to max_rsync_attempts).
+    Synchronize 'mosaic_dir' into 'run_dir' using the SAME folder name as the source
+    (e.g., MobiCorail_{run_id}), skipping 'fastqs_symlink'.
+    Once transfer is complete, try to remove the source 'mosaic_dir'.
+    If deletion fails because the directory is not empty, rerun rsync for any remaining
+    files and retry removal (up to max_rsync_attempts).
     """
-    print(f"\n=== Syncing the MobiCorail dir into {run_dir} with rsync ===")
-    destination = os.path.join(run_dir, "MobiCorail_Sarek")
+    # Destination name = basename of mosaic_dir, e.g. "MobiCorail_{run_id}"
+    dest_name = os.path.basename(os.path.normpath(mosaic_dir))
+    destination = os.path.join(run_dir, dest_name)
+
+    # Safety guard: avoid syncing into itself
+    if os.path.abspath(mosaic_dir) == os.path.abspath(destination):
+        print("Source and destination are identical; nothing to sync.")
+        return
+
     os.makedirs(destination, exist_ok=True)
-    src = os.path.join(mosaic_dir, "")
-    dst = os.path.join(destination, "")
-    exclude = "fastqs_symlink"
+
+    src = os.path.join(mosaic_dir, "")   # trailing slash => copy contents
+    dst = os.path.join(destination, "")  # trailing slash
+    exclude = "fastqs_symlink/"
+
+    print(f"\n=== Syncing '{mosaic_dir}' into '{destination}' with rsync ===")
 
     attempt = 1
     while attempt <= max_rsync_attempts:
@@ -63,4 +75,4 @@ def move_inside_run_dir(run_dir, mosaic_dir, max_rsync_attempts=5):
                 for item in remaining:
                     print(f"  - {item}")
 
-    print(f"✔ MobiCorail_Sarek synchronized in {destination}")
+    print(f"✔ {dest_name} synchronized in {destination}")
