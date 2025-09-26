@@ -1,16 +1,24 @@
 import os
 import json
 
-def create_json_sarek(mosaic_dir, args, TEMPLATE_JSON_SAREK, out_csv, error_and_exit):
+def create_json_sarek(mosaic_dir, args, TEMPLATE_JSON_SAREK,TEMPLATE_JSON_SAREK_HG38, out_csv, error_and_exit):
     """
     Create the Sarek JSON file from the template and populate it based on arguments and CSV path.
     """
     print("\n=== Creating JSON ===")
     out_json = os.path.join(mosaic_dir, f"{args.run_id}_sarek_inputs.json")
-    with open(TEMPLATE_JSON_SAREK) as jf:
-        data = json.load(jf)
+    if not args.hg38:
+        with open(TEMPLATE_JSON_SAREK) as jf:
+            data = json.load(jf)
+    else:
+        with open(TEMPLATE_JSON_SAREK_HG38) as jf:
+            data = json.load(jf)
     data['input'] = os.path.abspath(out_csv)
     data['outdir'] = os.path.abspath(mosaic_dir)
+
+    if args.umi:
+        data['umi_read_structure'] = "5M2S+T 5M2S+T"
+        print(" ^|^t Added umi_read_structure: 5M2S+T 5M2S+T")
 
     if args.caller:
         data['tools'] = args.caller
@@ -19,16 +27,6 @@ def create_json_sarek(mosaic_dir, args, TEMPLATE_JSON_SAREK, out_csv, error_and_
     if args.bam_dir:
         data['step'] = "variant_calling"
         print(f"✔ Sarek's step defined: variant_calling")
-    if args.hg38:
-        data['genome'] = "GATK.GRCh38"
-        data['dbsnp'] = "/path/to/dbSNP/151_hg38/All_20180418.vcf.gz"
-        data['dbsnp_tbi'] = "/path/to/dbSNP/151_hg38/All_20180418.vcf.gz.tbi"
-        data['known_indels'] = "/path/to/GATKBundle/beta/Homo_sapiens_assembly38.known_indels.vcf.gz"
-        data['known_indels_tbi'] = "/path/to/GATK/GRCh38/Annotation/GATKBundle/beta/Homo_sapiens_assembly38.known_indels.vcf.gz.tbi"
-        data['fasta'] = "/path/to/genome/hg38/hg38.fa"
-        data['fasta_fai'] = "/path/to/genome/hg38/hg38.fa.fai"
-        data['intervals'] = "/path/to/bed"
-        print("HG38 option activated : pathways modified for hg38 analysis")
 
     if args.bed:
         if not os.path.isfile(args.bed):
