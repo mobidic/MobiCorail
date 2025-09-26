@@ -67,41 +67,37 @@ Submit directly:
 python MobiCorail_main.py <run_subdir> <run_id> [--status <status>] [--cleanup]
 ```
 
-### FastQs mode
-Example (standard launch : hg19 + input FastQs + cleanup)
+FastQs mode:
 
 ```bash
+# Example (standard launch : hg19 + input FastQs + cleanup)
 python MobiCorail_Sarek.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --cleanup
 ```
 
-Example (custom launch : hg38 + input FastQs + germline callers + cleanup)
-
 ```bash
+# Example (custom launch : hg38 + input FastQs + germline callers + cleanup)
 python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --hg38 --status 0 --caller deepvariant,haplotypecaller --cleanup
 ```
 
-Example (custom launch : hg19 + custom input FastQs + custom output + cleanup)
-
 ```bash
+# Example (custom launch : hg19 + custom input FastQs + custom output + cleanup)
 python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --sequencer_runs /data/fastqs --pathout /path/to/output --cleanup
 ```
 
-Example (custom launch : hg19 + custom config file + cleanup)
-
 ```bash
+# Example (custom launch : hg19 + custom config file + cleanup)
 python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --config /path/to/sarek.config --cleanup
 ```
 
-Example (custom launch : hg19 + custom config file + custom samples in fastqs dir + cleanup)
-
 ```bash
+# Example (custom launch : hg19 + custom config file + custom samples in fastqs dir + cleanup)
 python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --config /path/to/sarek.config --samples CSG1234,CAD6789 --cleanup
 ```
 
-### BAM/CRAM mode
-Example (custom launch : hg38 + input bam directory + cleanup)
+BAM/CRAM mode:
 
 ```bash
+# Example (custom launch : hg38 + input bam directory + cleanup)
 python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --bam_dir /path/to/bam_directory --hg38 --cleanup
 ```
 
