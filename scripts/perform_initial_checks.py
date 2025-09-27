@@ -25,9 +25,17 @@ def perform_initial_checks(
 ):
 
     # Check MobiCorail's version
-    print(f"=== MOBICORAIL PIPELINE VERSION : {version_str} ===\n")
+    print(f"\n============= MOBICORAIL PIPELINE VERSION : {version_str} =============\n")
+    try:
+        project_root = os.path.dirname(os.path.dirname(__file__))
+        banner_path = os.path.join(project_root, "MobiCorail_print.txt")
+        with open(banner_path, "r", encoding="utf-8") as _bf:
+            print(_bf.read(), end="")
+        time.sleep(10)
+    except FileNotFoundError:
+        pass
 
-    print("=== Starting initial checks ===")
+    print("\n\n=== Starting initial checks ===")
 
     # Check run directory exists
     if not os.path.isdir(run_dir):
