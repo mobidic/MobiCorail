@@ -1,6 +1,6 @@
-# MobiCorail Sarek Pipeline Launcher
+# MobiCorail Pipeline Launcher
 
-`MobiCorail_main.py` is a Python script designed to automate the preparation and execution of a Sarek NF-core analysis (mutect2) followed by CaptainAchab post-processing in batch mode on an HPC cluster.
+`MobiCorail_main.py` is a Python script designed to automate the preparation and execution of a Sarek NF-core analysis (mutect2 by default) followed by CaptainAchab post-processing in batch mode on an HPC cluster.
 This script was developped by the Mobidic team (https://github.com/mobidic/).
 
 ---
