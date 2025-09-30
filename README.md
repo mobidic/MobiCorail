@@ -138,28 +138,28 @@ python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --bam_di
 
 ## Arguments
 
-| Required           | Description                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `run_subdir`       | Name of the run folder under `/path/to/NEXTSEQ/runs` (e.g., `250102_NBXXXXXX_0000_XXXXXXXXXX`).             |
-| `run_id`           | Unique identifier for this analysis (e.g., `250102_UMAI_hg19`).                                             |
+| Required              | Description                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `run_subdir`          | Name of the run folder under `/path/to/NEXTSEQ/runs` (e.g., `250102_NBXXXXXX_0000_XXXXXXXXXX`).             |
+| `run_id`              | Unique identifier for this analysis (e.g., `250102_UMAI_hg19`).                                             |
 
-| Options            | Description                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `--status`         | Value to write in the Sarek CSV status column (default: `1`).                                               |
-| `--cleanup`        | Remove intermediates while keeping final outputs.                                                           |
-| `--bam_dir`        | **Absolute** path with BAM/CRAM files to start at variant calling.                                          |
-| `--hg38`           | Use HG38 templates (Sarek + CaptainAchab).                                                                  |
-| `--umi`            | Use the **UMI** Sarek template (HG38) and add UMI read structure.                                           |
-| `--bed`            | **Absolute** BED path for intervals.                                                                        |
-| `--caller`         | Comma-separated callers (e.g. `mutect2,haplotypecaller,deepvariant`). Default `mutect2`. Tools: https://nf-co.re/sarek/3.5.1/parameters/#tools |
-| `--samples`        | Comma-separated sample names to restrict analysis.                                                          |
-| `--genomeref`      | **Absolute** FASTA path (overrides template).                                                               |
-| `--sarekonly`      | Run Sarek only and exit.                                                                                    |
-| `--sequencer_runs` | **Absolute** base path to raw FastQs.                                                                       |
-| `--pathout`        | **Absolute** base work directory for outputs (default `/scratch/tmp/`).                                     |
-| `--config, -c`     | **Absolute** path to a custom Nextflow config for Sarek.                                                    |
-| `--allelicbalance` | Allelic balance range (e.g., `0.01,0.39`).                                                                  |
-| `--version`, `-V`  | Print MobiCorail version and exit.                                                                          |
+| Options               | Description                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `--status`            | Value to write in the Sarek CSV status column (default: `1`).                                               |
+| `--cleanup`           | Remove intermediates while keeping final outputs.                                                           |
+| `--bam_dir`           | **Absolute** path with BAM/CRAM files to start at variant calling.                                          |
+| `--hg38`              | Use HG38 templates (Sarek + CaptainAchab).                                                                  |
+| `--umi`               | Use the **UMI** Sarek template (HG38) and add UMI read structure.                                           |
+| `--bed`               | **Absolute** BED path for intervals.                                                                        |
+| `--caller`            | Comma-separated callers (e.g. `mutect2,haplotypecaller,deepvariant`). Default `mutect2`. Tools: https://nf-co.re/sarek/3.5.1/parameters/#tools |
+| `--samples`           | Comma-separated sample names to restrict analysis.                                                          |
+| `--genomeref`         | **Absolute** FASTA path (overrides template).                                                               |
+| `--sarekonly`         | Run Sarek only and exit.                                                                                    |
+| `--sequencer_runs`    | **Absolute** base path to raw FastQs.                                                                       |
+| `--pathout`           | **Absolute** base work directory for outputs (default `/scratch/tmp/`).                                     |
+| `--config, -c`        | **Absolute** path to a custom Nextflow config for Sarek.                                                    |
+| `--allelicbalance`    | Allelic balance range (e.g., `0.01,0.39`).                                                                  |
+| `--version`, `-V`     | Print MobiCorail version and exit.                                                                          |
 
 ---
 
