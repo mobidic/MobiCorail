@@ -157,7 +157,7 @@ python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --bam_di
 | `--sarekonly`      | Run Sarek only and exit.                                                                                    |
 | `--sequencer_runs` | **Absolute** base path to raw FastQs.                                                                       |
 | `--pathout`        | **Absolute** base work directory for outputs (default `/scratch/tmp/`).                                     |
-| `-c, --config`     | **Absolute** path to a custom Nextflow config for Sarek.                                                    |
+| `--config, -c`     | **Absolute** path to a custom Nextflow config for Sarek.                                                    |
 | `--allelicbalance` | Allelic balance range (e.g., `0.01,0.39`).                                                                  |
 | `--version`, `-V`  | Print MobiCorail version and exit.                                                                          |
 
