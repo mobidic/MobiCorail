@@ -186,5 +186,9 @@ When `--cleanup` is specified, after all pipelines finish, the script:
 
 * **License**: GNU General Public License  
 * **Author**: Jean-Charles Delmas ([jean-charles.delmas@chu-montpellier.fr](mailto:jean-charles.delmas@chu-montpellier.fr))
+* **Mainteners**: Simon Cabello-Aguilar ([s-cabelloaguilar@chu-montpellier.fr](mailto:s-cabelloaguilar@chu-montpellier.fr)) & Olivier Ardouin ([o-ardouin@chu-montpellier.fr](mailto:o-ardouin@chu-montpellier.fr))
 * **Contributor** : Félix Vandermeeren
 * **Version**: 1.2.0
+
+<img width="200" height="200" alt="logo-mobidic" src="https://github.com/user-attachments/assets/9745872f-f11d-46aa-b828-c4190ac373a0" />
+
