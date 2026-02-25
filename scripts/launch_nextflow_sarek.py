@@ -12,8 +12,8 @@ def launch_nextflow_sarek(
     CONDA_SH: Union[str, Path],
     CONDA_ENV_NF: Union[str, Path],
     nf_config: Optional[Union[str, Path, object]] = None,
-    main_nf: str = "/bioinfo/softs/nf-core/sarek/3_5_1/main.nf",
-    default_config: str = "/bioinfo/softs/nf-core/sarek/3_5_0/config_mobicorail/mobicorail_sarek.config",
+    main_nf: str = "/path/to/softs/nf-core/sarek/3_5_1/main.nf",
+    default_config: str = "/path/to/softs/nf-core/sarek/3_5_1/config_mobicorail/mobicorail_sarek.config",
 ) -> None:
     """
     Launch the nf-core/sarek pipeline for a run.
@@ -30,7 +30,7 @@ def launch_nextflow_sarek(
     json_path : str | Path
         Path to the Sarek params JSON file.
     CONDA_SH : str | Path
-        Absolute path to the conda activation script (e.g., /bioinfo/conda/etc/profile.d/conda.sh).
+        Absolute path to the conda activation script (e.g., /path/to/conda/etc/profile.d/conda.sh).
     CONDA_ENV_NF : str | Path
         Name or absolute path of the Nextflow conda environment.
     nf_config : str | Path | argparse.Namespace | None
@@ -115,3 +115,4 @@ def launch_nextflow_sarek(
         print("✔ Nextflow pipeline completed successfully.")
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"Nextflow failed with exit code {e.returncode}") from e
+
