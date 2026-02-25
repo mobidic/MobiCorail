@@ -15,9 +15,9 @@ This script prepares and launches an NF-core/Sarek analysis (mutect2 by default)
 with CaptainAchab post-processing.
 
 Sequencer modes:
-- NextSeq (legacy default): RUNS_BASE="/mnt/chu-ngs/NEXTSEQ/runs"
+- NextSeq (legacy default): RUNS_BASE="/path/to/NEXTSEQ/runs"
   FASTQs under <run_dir>/FastQs with Illumina naming "*_R1_001.fastq.gz"
-- AVITI: RUNS_BASE="/mnt/chu-ngs/RUNS/AVITI24/AV253403"
+- AVITI: RUNS_BASE="/path/to/RUNS/AVITI24/AV253403"
   FASTQs under <run_dir>/FastQs with naming "{sample}_R1.{project}.fastq.gz"
 
 Main steps:
@@ -120,8 +120,8 @@ def _resolve_runs_base(args) -> str:
         return args.sequencer_runs
 
     if args.sequencer == "AVITI":
-        return "/mnt/chu-ngs/RUNS/AVITI24/AV253403"
-    return "/mnt/chu-ngs/NEXTSEQ/runs"
+        return "/path/to/RUNS/AVITI24/AV253403"
+    return "/path/to/NEXTSEQ/runs"
 
 
 def main() -> None:
@@ -136,7 +136,7 @@ def main() -> None:
         help=(
             "Run subdirectory name.\n"
             "- NextSeq example: 250102_NBXXXXXX_0000_XXXXXXXXXX\n"
-            "- AVITI example:   20260212_AV253403_XXXX (prefix date_AV253403...)"
+            "- AVITI example:   20260212_AVXXXXXX_XXXX (prefix date_AVXXXXXX...)"
         ),
     )
     parser.add_argument("run_id", help="Run identifier (e.g. 250102_UMAI_hg19).")
@@ -156,7 +156,7 @@ def main() -> None:
 
     seq_group = parser.add_mutually_exclusive_group()
     seq_group.add_argument("--nextseq", action="store_true", help="Use NextSeq run structure (default if no mode specified).")
-    seq_group.add_argument("--aviti", action="store_true", help='Use AVITI run structure (RUNS_BASE="/mnt/chu-ngs/RUNS/AVITI24/AV253403").')
+    seq_group.add_argument("--aviti", action="store_true", help='Use AVITI run structure (RUNS_BASE="/path/to/RUNS/AVITI24/AV253403").')
 
     parser.add_argument("--allelicbalance", type=parse_allelic_balance, default=parse_allelic_balance("0.01,0.39"),
                         help="Allelic balance filter range as two floats separated by a comma (default: 0.01,0.39).")
@@ -201,16 +201,16 @@ def main() -> None:
 
     try:
         # Constants and templates
-        template_csv = "/bioinfo/softs/MobiCorail/templates/Template-Sarek-Mosaique-CSV-V1_input.csv"
-        template_json_sarek = "/bioinfo/softs/MobiCorail/templates/Template-Sarek-Mosaique-PARAMS-V2_inputs.json"
-        template_json_sarek_hg38 = "/bioinfo/softs/MobiCorail/templates/Template-Sarek-Mosaique-PARAMS-V2-HG38_inputs.json"
-        template_json_sarek_umi = "/bioinfo/softs/MobiCorail/templates/Template-Sarek-Mosaique-PARAMS-V2_UMI_inputs.json"
-        template_json_achab = "/bioinfo/softs/MobiCorail/templates/Template-Sarek-Mosaique-CAPTAINACHAB-V1_inputs.json"
-        template_json_achab_hg38 = "/bioinfo/softs/MobiCorail/templates/Template-Sarek-Mosaique-CAPTAINACHAB-V1-HG38_inputs.json"
+        template_csv = "/path/to/softs/MobiCorail/templates/Template-Sarek-Mosaique-CSV-V1_input.csv"
+        template_json_sarek = "/path/to/softs/MobiCorail/templates/Template-Sarek-Mosaique-PARAMS-V2_inputs.json"
+        template_json_sarek_hg38 = "/path/to/softs/MobiCorail/templates/Template-Sarek-Mosaique-PARAMS-V2-HG38_inputs.json"
+        template_json_sarek_umi = "/path/to/softs/MobiCorail/templates/Template-Sarek-Mosaique-PARAMS-V2_UMI_inputs.json"
+        template_json_achab = "/path/to/softs/MobiCorail/templates/Template-Sarek-Mosaique-CAPTAINACHAB-V1_inputs.json"
+        template_json_achab_hg38 = "/path/to/softs/MobiCorail/templates/Template-Sarek-Mosaique-CAPTAINACHAB-V1-HG38_inputs.json"
 
-        conda_sh = "/bioinfo/softs/miniconda3/etc/profile.d/conda.sh"
-        conda_env_nf = "/bioinfo/conda_envs/NFEnv"
-        conda_env_gatk = "/bioinfo/conda_envs/gatk4.6Env"
+        conda_sh = "/path/to/softs/miniconda3/etc/profile.d/conda.sh"
+        conda_env_nf = "/path/to/conda_envs/NFEnv"
+        conda_env_gatk = "/path/to/conda_envs/gatk4.6Env"
 
         # Initial checks / mosaic_dir resolution
         if is_achab_only:
