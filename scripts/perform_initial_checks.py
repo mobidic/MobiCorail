@@ -1,13 +1,199 @@
-import os
-import sys
+# -*- coding: utf-8 -*-
+
 import glob
 import json
+import os
+import sys
+import time
+from typing import Dict, List, Tuple
 
-def error_and_exit(msg):
+
+def error_and_exit(msg: str, code: int = 1) -> None:
     print(f"[ERROR] {msg}", file=sys.stderr)
-    sys.exit(1)
+    raise SystemExit(code)
 
-# Perform all initial resource and input checks
+
+def _print_banner(version_str: str) -> None:
+    print(f"\n============= MOBICORAIL PIPELINE VERSION : {version_str} =============\n")
+    try:
+        project_root = os.path.dirname(os.path.dirname(__file__))
+        banner_path = os.path.join(project_root, "MobiCorail_print.txt")
+        with open(banner_path, "r", encoding="utf-8") as bf:
+            print(bf.read(), end="")
+        time.sleep(10)
+    except FileNotFoundError:
+        pass
+
+
+def _load_and_validate_json(path: str, label: str) -> None:
+    if not os.path.isfile(path):
+        error_and_exit(f"{label} not found: {path}")
+    print(f"✔ {label} found: {path}")
+    try:
+        with open(path, "r", encoding="utf-8") as jf:
+            json.load(jf)
+        print(f"✔ {label} is valid JSON.")
+    except json.JSONDecodeError as exc:
+        error_and_exit(f"{label} JSON syntax error: {exc}")
+
+
+def _is_excluded_sample(sample: str) -> bool:
+    """
+    Exclude control samples (case-insensitive).
+
+    Covers common patterns:
+      - exact match: H2O / Eau / PhiX / Undetermined
+      - prefix match: H2O_*, Eau_*, PhiX_*, Undetermined_*
+    """
+    excluded = {"h2o", "eau", "phix", "undetermined"}
+    s = (sample or "").strip().lower()
+    return s in excluded or any(s.startswith(x) for x in excluded)
+
+
+def _find_fastqs(fastq_dir: str, sequencer: str) -> Tuple[List[str], List[str]]:
+    if sequencer == "AVITI":
+        r1_files = glob.glob(os.path.join(fastq_dir, "*_R1.*.fastq.gz"))
+        r2_files = glob.glob(os.path.join(fastq_dir, "*_R2.*.fastq.gz"))
+        print(f"✔ [AVITI] Found {len(r1_files)} R1 files and {len(r2_files)} R2 files")
+        return r1_files, r2_files
+
+    # NEXTSEQ
+    r1_files = glob.glob(os.path.join(fastq_dir, "*_R1_001.fastq.gz"))
+    r2_files = glob.glob(os.path.join(fastq_dir, "*_R2_001.fastq.gz"))
+    print(f"✔ [NextSeq] Found {len(r1_files)} R1 files and {len(r2_files)} R2 files")
+    return r1_files, r2_files
+
+
+def _extract_sample_from_fastq_name(filename: str, read: str, sequencer: str) -> str:
+    """
+    Returns the sample key from a FASTQ basename.
+
+    NEXTSEQ:
+        <sample>_S1_L001_R1_001.fastq.gz  => sample = <sample> (split at first "_S")
+    AVITI:
+        <sample>_R1.<project>.fastq.gz    => sample = <sample> (split at "_R1.")
+    """
+    base = os.path.basename(filename)
+    if base.startswith("Undetermined_"):
+        return ""
+
+    if sequencer == "AVITI":
+        token = f"_{read}."
+        if token not in base:
+            return ""
+        return base.split(token, 1)[0]
+
+    # NEXTSEQ
+    return base.split("_S", 1)[0]
+
+
+def _pair_fastqs(r1_files: List[str], r2_files: List[str], sequencer: str) -> Dict[str, Dict[str, str]]:
+    samples: Dict[str, Dict[str, str]] = {}
+
+    seen_r1 = set()
+    seen_r2 = set()
+
+    # R1
+    for fq in r1_files:
+        base = os.path.basename(fq)
+        if base in seen_r1:
+            continue
+        seen_r1.add(base)
+
+        sample = _extract_sample_from_fastq_name(fq, "R1", sequencer)
+        if not sample or _is_excluded_sample(sample):
+            continue
+
+        samples.setdefault(sample, {})
+        if "R1" in samples[sample] and samples[sample]["R1"] != fq:
+            error_and_exit(
+                f"Multiple R1 FASTQs detected for sample '{sample}' (collision).\n"
+                f"Example: {samples[sample]['R1']} AND {fq}"
+            )
+        samples[sample]["R1"] = fq
+
+    # R2
+    for fq in r2_files:
+        base = os.path.basename(fq)
+        if base in seen_r2:
+            continue
+        seen_r2.add(base)
+
+        sample = _extract_sample_from_fastq_name(fq, "R2", sequencer)
+        if not sample or _is_excluded_sample(sample):
+            continue
+
+        samples.setdefault(sample, {})
+        if "R2" in samples[sample] and samples[sample]["R2"] != fq:
+            error_and_exit(
+                f"Multiple R2 FASTQs detected for sample '{sample}' (collision).\n"
+                f"Example: {samples[sample]['R2']} AND {fq}"
+            )
+        samples[sample]["R2"] = fq
+
+    # Completeness check
+    incomplete = []
+    for s, info in samples.items():
+        missing = []
+        if "R1" not in info:
+            missing.append("R1")
+        if "R2" not in info:
+            missing.append("R2")
+        if missing:
+            incomplete.append((s, missing))
+
+    if incomplete:
+        for s, miss in incomplete:
+            print(f"[ERROR] Sample {s} incomplete, missing: {', '.join(miss)}", file=sys.stderr)
+        error_and_exit("Aborting due to incomplete FASTQ pairs.")
+
+    print(f"✔ All FASTQ pairs complete: {len(samples)} samples (excluding Undetermined/H2O/Eau/PhiX).")
+    return samples
+
+
+def _scan_bams(bam_dir: str) -> Dict[str, Dict[str, str]]:
+    """
+    Build a sample map from a BAM/CRAM directory and validate presence of indexes.
+    Filters out controls: H2O / Eau / PhiX / Undetermined (case-insensitive, prefix-aware).
+    """
+    samples: Dict[str, Dict[str, str]] = {}
+
+    bam_files = glob.glob(os.path.join(bam_dir, "*.bam"))
+    cram_files = glob.glob(os.path.join(bam_dir, "*.cram"))
+
+    if not bam_files and not cram_files:
+        error_and_exit("No BAM/CRAM found in --bam_dir.")
+
+    # BAM
+    for bam in bam_files:
+        sample = os.path.basename(bam).split(".")[0]
+        if _is_excluded_sample(sample):
+            continue
+
+        bai1 = bam + ".bai"
+        bai2 = os.path.join(bam_dir, f"{sample}.bai")
+        bai = bai1 if os.path.isfile(bai1) else (bai2 if os.path.isfile(bai2) else "")
+        if not bai:
+            error_and_exit(f"Missing BAI index for BAM: {bam}")
+        samples[sample] = {"bam": bam, "bai": bai}
+
+    # CRAM
+    for cram in cram_files:
+        sample = os.path.basename(cram).split(".")[0]
+        if _is_excluded_sample(sample):
+            continue
+
+        crai1 = cram + ".crai"
+        crai2 = os.path.join(bam_dir, f"{sample}.crai")
+        crai = crai1 if os.path.isfile(crai1) else (crai2 if os.path.isfile(crai2) else "")
+        if not crai:
+            error_and_exit(f"Missing CRAI index for CRAM: {cram}")
+        samples[sample] = {"cram": cram, "crai": crai}
+
+    print(f"✔ {len(samples)} samples detected from BAM/CRAM (+ indexes), excluding controls.")
+    return samples
+
+
 def perform_initial_checks(
     run_dir,
     template_csv,
@@ -21,117 +207,38 @@ def perform_initial_checks(
     conda_env_gatk,
     run_id,
     args,
-    version_str="unknown"
+    version_str="unknown",
 ):
-
-    # Check MobiCorail's version
-    print(f"\n============= MOBICORAIL PIPELINE VERSION : {version_str} =============\n")
-    try:
-        project_root = os.path.dirname(os.path.dirname(__file__))
-        banner_path = os.path.join(project_root, "MobiCorail_print.txt")
-        with open(banner_path, "r", encoding="utf-8") as _bf:
-            print(_bf.read(), end="")
-        time.sleep(10)
-    except FileNotFoundError:
-        pass
-
+    _print_banner(version_str)
     print("\n\n=== Starting initial checks ===")
 
-    # Check run directory exists
+    # Run dir exists
     if not os.path.isdir(run_dir):
         error_and_exit(f"Run directory not found: {run_dir}")
     print(f"✔ Run directory found: {run_dir}")
 
-    # Check BAMs if --bam_dir
-    if args.bam_dir:
-        if not os.path.isabs(args.bam_dir):
-            error_and_exit("Should be an absolute path to BAM directory")
-        if not os.path.isdir(args.bam_dir):
-            error_and_exit(f"BAM/CRAM directory not found in : {args.bam_dir}")  # <- f-string fix
-        bam_files = glob.glob(os.path.join(args.bam_dir, "*.bam"))
-        bai_files = glob.glob(os.path.join(args.bam_dir, "*.bai"))
-        cram_files = glob.glob(os.path.join(args.bam_dir, "*.cram"))
-        crai_files = glob.glob(os.path.join(args.bam_dir, "*.crai"))
-        samples = {}
-        for f in bam_files:
-            sample = os.path.basename(f).split(".")[0]
-            if sample not in samples:
-                samples[sample] = {"bam": f}
-        for  f in cram_files:
-            sample = os.path.basename(f).split(".")[0]
-            samples[sample] = {"bam": f}
-        if not samples:
-            error_and_exit("ERROR: no BAM/CRAM found")
-        print(f"{len(samples)} samples detected from BAM/CRAM files")
+    sequencer = getattr(args, "sequencer", None) or ("AVITI" if getattr(args, "avitii", False) else "NEXTSEQ")
 
-    # Check template CSV
+    # Template CSV
     if not os.path.isfile(template_csv):
         error_and_exit(f"Template CSV for Sarek not found: {template_csv}")
     print(f"✔ Template CSV for Sarek found: {template_csv}")
 
-    # Check templates JSON
-    # --- Sarek ---
-    if args.umi:
-        # UMI template for Sarek (independent of hg38)
-        if not os.path.isfile(template_json_sarek_umi):
-            error_and_exit(f"Template JSON for Sarek UMI not found: {template_json_sarek_umi}")
-        print(f"✔ Template JSON for Sarek UMI found: {template_json_sarek_umi}")
-        try:
-            with open(template_json_sarek_umi) as jf:
-                json.load(jf)
-            print("✔ Sarek Template JSON UMI is valid JSON.")
-        except json.JSONDecodeError as e:
-            error_and_exit(f"Sarek Template JSON UMI syntax error: {e}")
-
-    elif args.hg38:
-        # HG38 template for Sarek (no UMI)
-        if not os.path.isfile(template_json_sarek_hg38):
-            error_and_exit(f"Sarek Template JSON HG38 for Sarek not found: {template_json_sarek_hg38}")
-        print(f"✔ Sarek Template JSON HG38 for Sarek found: {template_json_sarek_hg38}")
-        try:
-            with open(template_json_sarek_hg38) as jf:
-                json.load(jf)
-            print("✔ Template JSON HG38 is valid JSON.")
-        except json.JSONDecodeError as e:
-            error_and_exit(f"Template JSON HG38 syntax error: {e}")
-
+    # Sarek template selection
+    if getattr(args, "umi", False):
+        _load_and_validate_json(template_json_sarek_umi, "Sarek Template JSON UMI")
+    elif getattr(args, "hg38", False):
+        _load_and_validate_json(template_json_sarek_hg38, "Sarek Template JSON HG38")
     else:
-        # Classic template (neither hg38 nor umi)
-        if not os.path.isfile(template_json_sarek):
-            error_and_exit(f"Sarek Template JSON for Sarek not found: {template_json_sarek}")
-        print(f"✔ Sarek Template JSON for Sarek found: {template_json_sarek}")
-        try:
-            with open(template_json_sarek) as jf:
-                json.load(jf)
-            print("✔ Template JSON is valid JSON.")
-        except json.JSONDecodeError as e:
-            error_and_exit(f"Template JSON syntax error: {e}")
+        _load_and_validate_json(template_json_sarek, "Sarek Template JSON")
 
-    # --- CaptainAchab ---
-    if args.hg38 or args.umi:
-        # Only check HG38 Achab when hg38 or umi are passed
-        if not os.path.isfile(template_json_captainachab_hg38):
-            error_and_exit(f"Template JSON for CaptainAchab HG38 not found: {template_json_captainachab_hg38}")
-        print(f"✔ Template JSON for CaptainAchab HG38 found: {template_json_captainachab_hg38}")
-        try:
-            with open(template_json_captainachab_hg38) as jf:
-                json.load(jf)
-            print("✔ CaptainAchab Template JSON HG38 is valid JSON.")
-        except json.JSONDecodeError as e:
-            error_and_exit(f"CaptainAchab Template JSON HG38 syntax error: {e}")
+    # CaptainAchab template selection
+    if getattr(args, "hg38", False) or getattr(args, "umi", False):
+        _load_and_validate_json(template_json_captainachab_hg38, "CaptainAchab Template JSON HG38")
     else:
-        # Otherwise use the classic Achab template
-        if not os.path.isfile(template_json_captainachab):
-            error_and_exit(f"Template JSON for CaptainAchab not found: {template_json_captainachab}")
-        print(f"✔ Template JSON for CaptainAchab found: {template_json_captainachab}")
-        try:
-            with open(template_json_captainachab) as jf:
-                json.load(jf)
-            print("✔ CaptainAchab Template JSON is valid JSON.")
-        except json.JSONDecodeError as e:
-            error_and_exit(f"CaptainAchab Template JSON syntax error: {e}")
+        _load_and_validate_json(template_json_captainachab, "CaptainAchab Template JSON")
 
-    # Check conda scripts and environments
+    # Conda assets
     if not os.path.isfile(conda_sh):
         error_and_exit(f"Conda activation script not found: {conda_sh}")
     print(f"✔ Conda activation script found: {conda_sh}")
@@ -144,87 +251,36 @@ def perform_initial_checks(
         error_and_exit(f"Conda environment gatk4.6Env not found: {conda_env_gatk}")
     print(f"✔ Conda environment gatk4.6Env found: {conda_env_gatk}")
 
-    # Check FastQs
-    if not args.bam_dir:
-        # Use --sequencer_runs if provided (as absolute path); otherwise <run_dir>/FastQs
-        fastq_dir = (
-            os.path.abspath(getattr(args, "sequencer_runs"))
-            if getattr(args, "sequencer_runs", None)
-            else os.path.join(run_dir, "FastQs")
-        )
+    # Inputs: FASTQs or BAMs
+    fastq_dir = None
+    samples = {}
+
+    if getattr(args, "bam_dir", None):
+        bam_dir = args.bam_dir
+        if not os.path.isabs(bam_dir):
+            error_and_exit("--bam_dir must be an absolute path.")
+        if not os.path.isdir(bam_dir):
+            error_and_exit(f"BAM/CRAM directory not found: {bam_dir}")
+        print(f"✔ BAM/CRAM directory found: {bam_dir}")
+
+        samples = _scan_bams(bam_dir)
+
+    else:
+        fastq_dir = os.path.join(run_dir, "FastQs")
         if not os.path.isdir(fastq_dir):
             error_and_exit(f"FastQs directory not found: {fastq_dir}")
         print(f"✔ FastQs directory found: {fastq_dir}")
 
-        r1_files = glob.glob(os.path.join(fastq_dir, "*_R1_001.fastq.gz"))
-        r2_files = glob.glob(os.path.join(fastq_dir, "*_R2_001.fastq.gz"))
-        print(f"✔ Found {len(r1_files)} R1 files and {len(r2_files)} R2 files")
+        r1_files, r2_files = _find_fastqs(fastq_dir, sequencer)
+        if len(r1_files) == 0 and len(r2_files) == 0:
+            error_and_exit(f"No FASTQs detected in {fastq_dir} for sequencer={sequencer}")
 
-    # Check BAM if args.bam_dir
-    if args.bam_dir:
-        if not os.path.isdir(args.bam_dir):
-            error_and_exit(f"BAM directory not found: {args.bam_dir}")
-        print(f"✔ BAM directory found: {args.bam_dir}")
+        samples = _pair_fastqs(r1_files, r2_files, sequencer)
 
-    # Pair R1/R2 into samples
-    if not args.bam_dir:
-        samples = {}
-        for fq in r1_files:
-            sample = os.path.basename(fq).split("_")[0]
-            samples.setdefault(sample, {})["R1"] = fq
-        for fq in r2_files:
-            sample = os.path.basename(fq).split("_")[0]
-            samples.setdefault(sample, {})["R2"] = fq
+    if not samples:
+        error_and_exit("No samples detected after filtering controls (Undetermined/H2O/Eau/PhiX).")
 
-        # Exclude 'Undetermined and H2O'
-        samples = {
-            s: info
-            for s, info in samples.items()
-            if not s.startswith("Undetermined") and not s.lower().startswith("h2o")
-        }
-        
-        # Check completeness
-        if not args.bam_dir:
-            incomplete = []
-            for samp, info in samples.items():
-                missing = []
-                if "R1" not in info:
-                    missing.append("R1")
-                if "R2" not in info:
-                    missing.append("R2")
-                if missing:
-                    incomplete.append((samp, missing))
-            if incomplete:
-                for samp, miss in incomplete:
-                    print(f"[ERROR] Sample {samp} incomplete, missing: {', '.join(miss)}", file=sys.stderr)
-                error_and_exit("Aborting due to incomplete FASTQ pairs.")
-            print(f"✔ All FASTQ pairs complete: {len(samples)} samples (excluding Undetermined and H2O FASTQs).")
-        else:
-            incomplete = []
-            for samp, info in samples.items():
-                missing = []
-                has_bam = "bam" in info
-                has_bai = "bai" in info
-                has_cram = "cram" in info
-                has_crai = "crai" in info
-
-                if has_bam:
-                    if not has_bai:
-                        missing.append("bai (for bam)")
-                elif has_cram:
-                    if not has_crai:
-                        missing.append("crai (for cram)")
-                else:
-                    missing.append("bam or cram")
-                if missing:
-                    incomplete.append((samp, missing))
-            if incomplete:
-                for samp, miss in incomplete:
-                    print(f"[ERROR] Sample {samp} incomplete, missing: {', '.join(miss)}", file=sys.stderr)
-                error_and_exit("Aborting due to missing BAM/BAI or CRAM/CRAI.")
-            print(f"✔ Valid BAM+BAI or CRAM+CRAI found for {len(samples)} samples.")
-
-    # If a Nextflow config was provided, show it
+    # Nextflow config (optional)
     cfg = getattr(args, "config", None)
     if cfg:
         if not os.path.isabs(cfg):
@@ -233,38 +289,41 @@ def perform_initial_checks(
             error_and_exit(f"Nextflow config file not found: {cfg}")
         print(f"✔ Nextflow config: {cfg}")
 
-    # Relocate workspace under central directory
-    pathout = getattr(args, 'pathout', None)
+    # Workspace under central directory
+    pathout = getattr(args, "pathout", None)
     if pathout:
         if not os.path.isabs(pathout):
-            error_and_exit("Should be an absolute path to CENTRAL BASE WORK DIRECTORY.")
+            error_and_exit("--pathout must be an absolute path.")
         if not os.path.isdir(pathout):
-            error_and_exit(f"Path directory doesn't exist: {pathout}")
-        CENTRAL_BASE = pathout
+            error_and_exit(f"--pathout directory doesn't exist: {pathout}")
+        central_base = pathout
     else:
-        CENTRAL_BASE = '/scratch/tmp/'
+        central_base = "/scratch/tmp/"
 
-    mosaic_dir = os.path.join(CENTRAL_BASE, f"MobiCorail_{run_id}")
+    mosaic_dir = os.path.join(central_base, f"MobiCorail_{run_id}")
     try:
         os.makedirs(mosaic_dir, exist_ok=True)
         print(f"✔ Mosaic directory created or exists: {mosaic_dir}")
-    except Exception as e:
-        error_and_exit(f"Failed to create output directory {mosaic_dir}: {e}")
+    except Exception as exc:
+        error_and_exit(f"Failed to create output directory {mosaic_dir}: {exc}")
 
-    # Symlink FastQs
-    if not args.bam_dir:
-        fastq_symlink_dir = os.path.join(mosaic_dir, 'fastqs_symlink')
+    # Symlink FASTQs (only when FASTQ mode)
+    if fastq_dir:
+        fastq_symlink_dir = os.path.join(mosaic_dir, "fastqs_symlink")
         try:
             os.makedirs(fastq_symlink_dir, exist_ok=True)
             print(f"✔ Created fastqs_symlink dir: {fastq_symlink_dir}")
-            for fq in glob.glob(os.path.join(fastq_dir, '*.fastq.gz')):
+
+            n_links = 0
+            for fq in glob.glob(os.path.join(fastq_dir, "*.fastq.gz")):
                 link_name = os.path.join(fastq_symlink_dir, os.path.basename(fq))
                 if not os.path.islink(link_name):
                     os.symlink(fq, link_name)
-            print(f"✔ Linked {len(os.listdir(fastq_symlink_dir))} FASTQ files into fastqs_symlink")
-        except Exception as e:
-            error_and_exit(f"Failed to create FASTQ symlinks: {e}")
+                n_links += 1
+
+            print(f"✔ Linked {n_links} FASTQ files into fastqs_symlink")
+        except Exception as exc:
+            error_and_exit(f"Failed to create FASTQ symlinks: {exc}")
 
     print("=== Initial checks completed ===")
-
-    return fastq_dir if not args.bam_dir else None, samples, mosaic_dir
+    return fastq_dir, samples, mosaic_dir
