@@ -154,10 +154,10 @@ def run_captainachab_workflow(
         cmd = (
             f". {CONDA_SH} && "
             f"conda activate {CONDA_ENV_GATK} && "
-            f"bash /bioinfo/softs/MobiDL/cww.sh --exec /bioinfo/softs/cromwell/cromwell.jar "
+            f"bash /path/to/softs/MobiDL/cww.sh --exec /path/to/softs/cromwell/cromwell.jar "
             f"--wdl /home/jcdelmas/ACHAB/MobiDL/captainAchab.wdl --input {json_in} "
-            f"--option /bioinfo/softs/cromwell_conf/cromwell_option_nocaching.json "
-            f"--conf /bioinfo/softs/cromwell_conf/SLURM_nodb_nocaching.conf "
+            f"--option /path/to/softs/cromwell_conf/cromwell_option_nocaching.json "
+            f"--conf /path/to/softs/cromwell_conf/SLURM_nodb_nocaching.conf "
             f"> {log_file} 2>&1"
         )
         subprocess.Popen(cmd, shell=True, executable='/bin/bash')
@@ -256,3 +256,4 @@ def run_captainachab_workflow(
 
     print("✔ All CaptainAchab jobs finished and XLSX files are present.")
     return samples
+
