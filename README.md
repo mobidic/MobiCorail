@@ -54,7 +54,7 @@ This script was developped by the Mobidic team (https://github.com/mobidic/).
 ## Installation
 
 1. Clone or copy the script into your analysis directory.  
-2. Ensure the paths to **MobiCorail_main.py**, **templates**, **configs**, **Conda**, **Nextflow**, **create_json_sarek.py**, **launch_nextflow_sarek.py** and **run_captainachab_workflow.py** are correctly set within the script.  
+2. Ensure the paths to **MobiCorail_main.py**, **templates**, **configs**, **Conda**, **Nextflow**, **create_json_sarek.py**, **launch_nextflow_sarek.py** and **run_captainachab_workflow.py** are correctly set within the script (**check "/path/to"**).  
 3. Make the script executable:  
 
    ```bash
