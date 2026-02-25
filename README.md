@@ -119,8 +119,8 @@ python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --bam_di
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `--outdir`            | **Absolute** destination base where the final `MobiCorail_<run_id>` directory will be rsynced.              |
 | `--aviti`             | Force AVITI mode (requires run_subdir starting with `<date>_AVXXXXXX`).                                     |
-| `--nextseq`           | Force NextSeq mode (**default if no mode is specified**).                                                       |
-| `--status`            | Value to write in the Sarek CSV status column (default: `1`).                                               |
+| `--nextseq`           | Force NextSeq mode (**default if no mode is specified**).                                                   |
+| `--status`            | Value to write in the Sarek CSV status column : 1 for somatic analysis, 0 for germline (default: `1`).      |
 | `--cleanup`           | Remove intermediates while keeping final outputs.                                                           |
 | `--bam_dir`           | **Absolute** path with BAM/CRAM files (requires corresponding .bai or .crai index files).                   |
 | `--hg38`              | Use HG38 templates (Sarek + CaptainAchab).                                                                  |
