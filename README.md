@@ -1,7 +1,10 @@
-# MobiCorail Sarek Pipeline Launcher
+# MobiCorail Pipeline Launcher
 
-`MobiCorail_main.py` is a Python script designed to automate the preparation and execution of a Sarek NF-core analysis (mutect2) followed by CaptainAchab post-processing in batch mode on an HPC cluster.
+`MobiCorail_main.py` is a Python script designed to automate the preparation and execution of a Sarek NF-core analysis (mutect2 by default) followed by CaptainAchab post-processing in batch mode on an HPC cluster.
 This script was developped by the Mobidic team (https://github.com/mobidic/).
+
+![MobiCorail logo (6)](https://github.com/user-attachments/assets/e994b78f-1cec-4135-9d0d-57f197d8eccc)
+
 
 ---
 
@@ -49,7 +52,7 @@ This script was developped by the Mobidic team (https://github.com/mobidic/).
 ## Installation
 
 1. Clone or copy the script into your analysis directory.  
-2. Ensure the paths to **MobiCorail_main.py**, **templates**, **Conda**, **Nextflow**, **create_json_sarek.py**, **launch_nextflow_sarek.py** and **run_captainachab_workflow.py** are correctly set within the script.  
+2. Ensure the paths to **MobiCorail_main.py**, **templates**, **configs**, **Conda**, **Nextflow**, **create_json_sarek.py**, **launch_nextflow_sarek.py** and **run_captainachab_workflow.py** are correctly set within the script.  
 3. Make the script executable:  
 
    ```bash
@@ -105,28 +108,28 @@ python MobiCorail_main.py 250520_NB009900_0101_XXXXXXXXXX MOS001_250520 --bam_di
 
 ## Arguments
 
-| Required           | Description                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `run_subdir`       | Name of the run folder under `/path/to/NEXTSEQ/runs` (e.g., `250102_NBXXXXXX_0000_XXXXXXXXXX`).             |
-| `run_id`           | Unique identifier for this analysis (e.g., `250102_UMAI_hg19`).                                             |
+| Required              | Description                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `run_subdir`          | Name of the run folder under `/path/to/NEXTSEQ/runs` (e.g., `250102_NBXXXXXX_0000_XXXXXXXXXX`).             |
+| `run_id`              | Unique identifier for this analysis (e.g., `250102_UMAI_hg19`).                                             |
 
-| Options            | Description                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `--status`         | Value to write in the Sarek CSV status column (default: `1`).                                               |
-| `--cleanup`        | Remove intermediates while keeping final outputs.                                                           |
-| `--bam_dir`        | **Absolute** path with BAM/CRAM files to start at variant calling.                                          |
-| `--hg38`           | Use HG38 templates (Sarek + CaptainAchab).                                                                  |
-| `--umi`            | Use the **UMI** Sarek template (HG38) and add UMI read structure.                                           |
-| `--bed`            | **Absolute** BED path for intervals.                                                                        |
-| `--caller`         | Comma-separated callers (e.g. `mutect2,haplotypecaller,deepvariant`). Default `mutect2`. Tools: https://nf-co.re/sarek/3.5.1/parameters/#tools |
-| `--samples`        | Comma-separated sample names to restrict analysis.                                                          |
-| `--genomeref`      | **Absolute** FASTA path (overrides template).                                                               |
-| `--sarekonly`      | Run Sarek only and exit.                                                                                    |
-| `--sequencer_runs` | **Absolute** base path to raw FastQs.                                                                       |
-| `--pathout`        | **Absolute** base work directory for outputs (default `/scratch/tmp/`).                                     |
-| `-c, --config`     | **Absolute** path to a custom Nextflow config for Sarek.                                                    |
-| `--allelicbalance` | Allelic balance range (e.g., `0.01,0.39`).                                                                  |
-| `--version`, `-V`  | Print MobiCorail version and exit.                                                                          |
+| Options               | Description                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `--status`            | Value to write in the Sarek CSV status column (default: `1`).                                               |
+| `--cleanup`           | Remove intermediates while keeping final outputs.                                                           |
+| `--bam_dir`           | **Absolute** path with BAM/CRAM files to start at variant calling.                                          |
+| `--hg38`              | Use HG38 templates (Sarek + CaptainAchab).                                                                  |
+| `--umi`               | Use the **UMI** Sarek template (HG38) and add UMI read structure.                                           |
+| `--bed`               | **Absolute** BED path for intervals.                                                                        |
+| `--caller`            | Comma-separated callers (e.g. `mutect2,haplotypecaller,deepvariant`). Default `mutect2`. Tools: https://nf-co.re/sarek/3.5.1/parameters/#tools |
+| `--samples`           | Comma-separated sample names to restrict analysis.                                                          |
+| `--genomeref`         | **Absolute** FASTA path (overrides template).                                                               |
+| `--sarekonly`         | Run Sarek only and exit.                                                                                    |
+| `--sequencer_runs`    | **Absolute** base path to raw FastQs.                                                                       |
+| `--pathout`           | **Absolute** base work directory for outputs (default `/scratch/tmp/`).                                     |
+| `--config, -c`        | **Absolute** path to a custom Nextflow config for Sarek.                                                    |
+| `--allelicbalance`    | Allelic balance range (e.g., `0.01,0.39`).                                                                  |
+| `--version`, `-V`     | Print MobiCorail version and exit.                                                                          |
 
 ---
 
@@ -182,5 +185,10 @@ When `--cleanup` is specified, after all pipelines finish, the script:
 ## License & Author
 
 * **License**: GNU General Public License  
-* **Author**: Jean-Charles Delmas ([jean-charles.delmas@chu-montpellier.fr](mailto:jean-charles.delmas@chu-montpellier.fr))  
+* **Author**: Jean-Charles Delmas ([jean-charles.delmas@chu-montpellier.fr](mailto:jean-charles.delmas@chu-montpellier.fr))
+* **Mainteners**: Simon Cabello-Aguilar ([s-cabelloaguilar@chu-montpellier.fr](mailto:s-cabelloaguilar@chu-montpellier.fr)) & Olivier Ardouin ([o-ardouin@chu-montpellier.fr](mailto:o-ardouin@chu-montpellier.fr))
+* **Contributor** : Félix Vandermeeren
 * **Version**: 1.2.0
+
+<img width="200" height="200" alt="logo-mobidic" src="https://github.com/user-attachments/assets/9745872f-f11d-46aa-b828-c4190ac373a0" />
+
